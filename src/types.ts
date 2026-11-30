@@ -325,7 +325,7 @@ export interface ModalStack {
   on(event: 'pop', handler: (modal: Modal) => void): () => void
   on(event: 'change', handler: (modals: Modal[]) => void): () => void
   /** Unsubscribe from stack events */
-  off(event: StackEvent, handler: Function): void
+  off(event: StackEvent, handler: (...args: never[]) => unknown): void
 }
 
 // ============ CONFIRM DIALOG ============
@@ -426,12 +426,20 @@ export interface PromptOptions {
 export interface FocusTrapConfig {
   /** Container element for the trap */
   container: HTMLElement
-  /** Element to focus initially */
-  initialFocus?: HTMLElement | (() => HTMLElement | null) | null
+  /**
+   * Element to focus initially. `false` keeps the current focus when it is
+   * already inside the container (otherwise the first tab stop is focused).
+   */
+  initialFocus?: HTMLElement | (() => HTMLElement | null) | null | false
   /** Fallback element if initial focus fails */
   fallbackFocus?: HTMLElement | (() => HTMLElement | null) | null
   /** Element to return focus to on deactivate */
   returnFocus?: HTMLElement | (() => HTMLElement | null) | null
+  /**
+   * Move focus back on deactivate (to `returnFocus`, or to the element that
+   * was focused when the trap activated). Default: true
+   */
+  returnFocusOnDeactivate?: boolean
   /** Whether Escape key deactivates the trap */
   escapeDeactivates?: boolean
   /** Whether clicking outside deactivates the trap */
@@ -499,6 +507,8 @@ export interface ModalInternal extends Modal {
   _handleOverlayClick(e: MouseEvent): void
   /** Handle keydown */
   _handleKeyDown(e: KeyboardEvent): void
+  /** Open without calling onOpen/onOpenChange (initial state) */
+  _openSilently(): void
 }
 
 /**

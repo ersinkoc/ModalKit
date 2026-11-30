@@ -5,13 +5,11 @@
 import React, {
   createContext,
   useContext,
-  useState,
   useEffect,
-  useRef,
   useMemo,
   type ReactNode,
 } from 'react'
-import { createModal } from '../../../core/modal'
+import { useModalInstance } from '../internal'
 import type { Modal as ModalType, ModalConfig, ModalState } from '../../../types'
 
 /**
@@ -62,74 +60,22 @@ export function Modal({
   children,
   ...config
 }: ModalProps): React.ReactElement {
-  // Create modal instance
-  const modalRef = useRef<ModalType | null>(null)
-
-  if (!modalRef.current) {
-    modalRef.current = createModal({
-      ...config,
-      defaultOpen: open ?? defaultOpen,
-      onOpenChange,
-    })
-  }
-
-  // Track state
-  const [state, setState] = useState<ModalState>(() =>
-    modalRef.current!.getState()
+  const { modal, state } = useModalInstance(
+    { ...config, onOpenChange },
+    open ?? defaultOpen
   )
 
   // Handle controlled mode
   useEffect(() => {
-    const modal = modalRef.current
-    if (!modal) return
-
-    if (open !== undefined) {
-      if (open && !modal.isOpen()) {
-        modal.open()
-      } else if (!open && modal.isOpen()) {
-        modal.close()
-      }
+    if (open === undefined) return
+    if (open && !modal.isOpen()) {
+      modal.open()
+    } else if (!open && modal.isOpen()) {
+      modal.close()
     }
-  }, [open])
+  }, [open, modal])
 
-  // Subscribe to state changes
-  useEffect(() => {
-    const modal = modalRef.current
-    if (!modal) return
-
-    return modal.subscribe((newState) => {
-      setState(newState)
-    })
-  }, [])
-
-  // Update config - track previous config to avoid unnecessary updates
-  const prevConfigRef = useRef<string>('')
-
-  useEffect(() => {
-    const configString = JSON.stringify({ ...config, onOpenChange })
-    if (prevConfigRef.current !== configString) {
-      prevConfigRef.current = configString
-      modalRef.current?.setConfig({
-        ...config,
-        onOpenChange,
-      })
-    }
-  }, [config, onOpenChange])
-
-  // Cleanup
-  useEffect(() => {
-    return () => {
-      modalRef.current?.destroy()
-    }
-  }, [])
-
-  const value = useMemo(
-    () => ({
-      modal: modalRef.current!,
-      state,
-    }),
-    [state]
-  )
+  const value = useMemo(() => ({ modal, state }), [modal, state])
 
   return (
     <ModalComponentContext.Provider value={value}>

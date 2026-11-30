@@ -4,7 +4,7 @@
 
 import React, {
   useState,
-  useRef,
+  useCallback,
   useEffect,
   type ReactElement,
   type CSSProperties,
@@ -84,25 +84,23 @@ export function PromptDialog({
 }: PromptDialogProps): ReactElement {
   const [value, setValue] = useState(defaultValue)
   const [error, setError] = useState<string | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  // Reset value when dialog opens
+  // Reset value when the dialog opens and after it closes (so the next
+  // open starts from defaultValue)
   useEffect(() => {
-    if (open) {
-      setValue(defaultValue)
-      setError(null)
-    }
+    setValue(defaultValue)
+    setError(null)
   }, [open, defaultValue])
 
-  // Focus input when dialog opens
-  useEffect(() => {
-    if (open && inputRef.current) {
-      inputRef.current.focus()
-      if (defaultValue) {
-        inputRef.current.select()
+  // Focus (and select) the input as soon as it is mounted; the input only
+  // exists while the dialog is shown
+  const inputRef = useCallback((input: HTMLInputElement | null) => {
+    if (input) {
+      input.focus()
+      if (input.value) {
+        input.select()
       }
     }
-  }, [open, defaultValue])
+  }, [])
 
   const validateInput = (): boolean => {
     // Required check

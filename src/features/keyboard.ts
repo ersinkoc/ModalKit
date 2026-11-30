@@ -34,8 +34,8 @@ export function isSpaceKey(event: KeyboardEvent): boolean {
  * Configuration for keyboard handler
  */
 export interface KeyboardHandlerConfig {
-  /** Close modal on Escape */
-  closeOnEscape: boolean
+  /** Close modal on Escape (a function is read on every key press) */
+  closeOnEscape: boolean | (() => boolean)
   /** Callback when Escape is pressed */
   onEscapeKeyDown?: (event: KeyboardEvent) => void
   /** Close callback */
@@ -61,7 +61,10 @@ export function createKeyboardHandler(
       onEscapeKeyDown?.(event)
 
       // Close if enabled and event not prevented
-      if (closeOnEscape && !event.defaultPrevented) {
+      const shouldClose =
+        typeof closeOnEscape === 'function' ? closeOnEscape() : closeOnEscape
+
+      if (shouldClose && !event.defaultPrevented) {
         event.preventDefault()
         event.stopPropagation()
         onClose()

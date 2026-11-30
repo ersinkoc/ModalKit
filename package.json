@@ -1,16 +1,16 @@
 {
   "name": "@oxog/modalkit",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Zero-dependency headless modal/dialog with stacking, focus trap, and animations",
   "author": "Ersin KOÇ",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/oxog/modalkit.git"
+    "url": "git+https://github.com/ersinkoc/ModalKit.git"
   },
   "homepage": "https://modalkit.oxog.dev",
   "bugs": {
-    "url": "https://github.com/oxog/modalkit/issues"
+    "url": "https://github.com/ersinkoc/ModalKit/issues"
   },
   "keywords": [
     "modal",
@@ -47,36 +47,42 @@
         "types": "./dist/react/index.d.cts",
         "default": "./dist/react/index.cjs"
       }
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "sideEffects": false,
   "scripts": {
     "dev": "tsup --watch",
-    "build": "tsup --config tsup.core.config.ts && tsup --config tsup.react.config.ts && npm run copy:website",
-    "build:core": "tsup --config tsup.core.config.ts",
-    "build:react": "tsup --config tsup.react.config.ts",
-    "copy:website": "node -e \"const fs=require('fs');const p=require('path');function cp(s,d){fs.mkdirSync(d,{recursive:true});fs.readdirSync(s).forEach(f=>{const src=p.join(s,f),dst=p.join(d,f);fs.statSync(src).isDirectory()?cp(src,dst):fs.copyFileSync(src,dst)})};cp('dist','website/public/lib')\"",
-    "test": "vitest",
-    "test:run": "vitest run",
+    "build": "tsup && npm run copy:website",
+    "copy:website": "node scripts/copy-website.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "eslint src --ext .ts,.tsx",
-    "typecheck": "tsc --noEmit",
-    "prepublishOnly": "npm run build"
+    "test:package": "node scripts/check-package.mjs",
+    "lint": "eslint src tests --max-warnings=0",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "check": "npm run lint && npm run typecheck && npm run test:coverage",
+    "prepublishOnly": "npm run check && npm run build && npm run test:package"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
     "@types/node": "^22.10.2",
     "@types/react": "^18.3.17",
     "@types/react-dom": "^18.3.5",
-    "@vitest/coverage-istanbul": "^4.0.16",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/parser": "^8.74.0",
     "@vitest/coverage-v8": "^2.1.8",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
     "happy-dom": "^15.11.7",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -85,10 +91,14 @@
     "vitest": "^2.1.8"
   },
   "peerDependencies": {
+    "@types/react": ">=17.0.0",
     "react": ">=17.0.0",
     "react-dom": ">=17.0.0"
   },
   "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    },
     "react": {
       "optional": true
     },

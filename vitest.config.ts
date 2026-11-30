@@ -1,6 +1,9 @@
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
+  esbuild: {
+    jsx: 'automatic',
+  },
   test: {
     globals: true,
     environment: 'happy-dom',
@@ -13,16 +16,13 @@ export default defineConfig({
       exclude: [
         'src/**/*.d.ts',
         'src/**/index.ts',
-        'src/adapters/react/**/*.{ts,tsx}',
         'src/types.ts',
-        'src/features/scroll-lock.ts', // iOS-specific code requires real browser
       ],
-      all: false,
       thresholds: {
-        lines: 98,
-        branches: 90,
+        lines: 99,
+        branches: 94,
         functions: 98,
-        statements: 98,
+        statements: 99,
       },
     },
   },

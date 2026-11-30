@@ -10,7 +10,8 @@ import type { EventEmitter } from '../types'
 export function createEventEmitter<
   T extends Record<string, unknown[]>
 >(): EventEmitter<T> {
-  const listeners = new Map<keyof T, Set<Function>>()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- handlers of different events share one map
+  const listeners = new Map<keyof T, Set<(...args: any[]) => void>>()
 
   function on<K extends keyof T>(
     event: K,

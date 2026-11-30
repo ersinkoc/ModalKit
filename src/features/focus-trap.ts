@@ -8,9 +8,26 @@ import {
   getFirstFocusable,
   focusElement,
   getActiveElement,
-  saveFocus,
-  restoreFocus,
+  captureFocus,
+  restoreFocusState,
+  containsComposed,
+  type FocusState,
 } from '../utils/focus'
+
+/**
+ * Internal handle used by the shared trap stack
+ */
+interface TrapHandle {
+  suspend(): void
+  resume(): void
+}
+
+/**
+ * Active traps, bottom to top. Only the top-most trap handles keyboard,
+ * focus and click events; the others are suspended until it deactivates, so
+ * nested modals do not fight over focus.
+ */
+const trapStack: TrapHandle[] = []
 
 /**
  * Create a focus trap instance
@@ -21,6 +38,7 @@ export function createFocusTrap(config: FocusTrapConfig): FocusTrap {
     initialFocus,
     fallbackFocus,
     returnFocus,
+    returnFocusOnDeactivate = true,
     escapeDeactivates = true,
     clickOutsideDeactivates = false,
     allowOutsideClick = false,
@@ -30,38 +48,63 @@ export function createFocusTrap(config: FocusTrapConfig): FocusTrap {
 
   let active = false
   let paused = false
+  let suspended = false // Paused by a trap activated on top of this one
   let focusing = false // Guard against re-entrancy in handleFocusIn
+  let savedFocus: FocusState | null = null
+
+  const handle: TrapHandle = {
+    suspend() {
+      suspended = true
+    },
+    resume() {
+      suspended = false
+    },
+  }
+
+  function isHandling(): boolean {
+    return active && !paused && !suspended
+  }
 
   // Resolve element from ref
   function resolveElement(
-    ref: HTMLElement | (() => HTMLElement | null) | null | undefined
+    ref: HTMLElement | (() => HTMLElement | null) | null | undefined | false
   ): HTMLElement | null {
     if (!ref) return null
     if (typeof ref === 'function') return ref()
     return ref
   }
 
+  function isInside(node: Node | null): boolean {
+    return containsComposed(container, node)
+  }
+
   // Handle Tab key navigation
   function handleKeyDown(event: KeyboardEvent): void {
-    if (!active || paused) return
+    if (!isHandling()) return
     if (event.key !== 'Tab') return
 
     const focusables = getFocusableElements(container)
-    if (focusables.length === 0) return
+    if (focusables.length === 0) {
+      // Nothing to tab to: keep focus on the container
+      event.preventDefault()
+      focusElement(container)
+      return
+    }
 
     const firstFocusable = focusables[0]
     const lastFocusable = focusables[focusables.length - 1]
     const activeElement = getActiveElement()
+    const outside = !isInside(activeElement)
 
     // Handle Shift+Tab (backwards)
     if (event.shiftKey) {
-      if (activeElement === firstFocusable || !container.contains(activeElement as Node)) {
+      if (activeElement === firstFocusable || activeElement === container || outside) {
         event.preventDefault()
         focusElement(lastFocusable)
       }
     } else {
       // Handle Tab (forwards)
-      if (activeElement === lastFocusable || !container.contains(activeElement as Node)) {
+      if (activeElement === lastFocusable || outside) {
         event.preventDefault()
         focusElement(firstFocusable)
       }
@@ -70,7 +113,7 @@ export function createFocusTrap(config: FocusTrapConfig): FocusTrap {
 
   // Handle Escape key
   function handleEscapeKey(event: KeyboardEvent): void {
-    if (!active || paused) return
+    if (!isHandling()) return
     if (event.key !== 'Escape') return
 
     if (escapeDeactivates) {
@@ -81,10 +124,10 @@ export function createFocusTrap(config: FocusTrapConfig): FocusTrap {
 
   // Handle clicks outside the container
   function handleClick(event: MouseEvent): void {
-    if (!active || paused) return
+    if (!isHandling()) return
 
     const target = event.target as Node
-    if (!container.contains(target)) {
+    if (!isInside(target)) {
       // Check if outside click is allowed
       const shouldAllowClick =
         typeof allowOutsideClick === 'function'
@@ -104,22 +147,20 @@ export function createFocusTrap(config: FocusTrapConfig): FocusTrap {
 
   // Handle focus leaving the container
   function handleFocusIn(event: FocusEvent): void {
-    if (!active || paused || focusing) return
+    if (!isHandling() || focusing) return
 
     const target = event.target as Node
-    if (!container.contains(target)) {
+    if (!isInside(target)) {
       // Focus has left the trap, bring it back
       focusing = true
-      event.preventDefault()
       const firstFocusable = getFirstFocusable(container)
       if (firstFocusable) {
         focusElement(firstFocusable)
       } else {
         // Fallback to container itself
-        container.focus()
+        focusElement(container)
       }
-      // Use setTimeout to reset the guard after focus event completes
-      setTimeout(() => { focusing = false }, 0)
+      focusing = false
     }
   }
 
@@ -127,10 +168,16 @@ export function createFocusTrap(config: FocusTrapConfig): FocusTrap {
     if (active) return
 
     // Save current focus for restoration
-    saveFocus()
+    savedFocus = captureFocus()
 
     active = true
     paused = false
+    suspended = false
+
+    // Suspend the trap below (nested modals)
+    const below = trapStack[trapStack.length - 1]
+    below?.suspend()
+    trapStack.push(handle)
 
     // Add event listeners
     document.addEventListener('keydown', handleKeyDown, true)
@@ -138,23 +185,26 @@ export function createFocusTrap(config: FocusTrapConfig): FocusTrap {
     document.addEventListener('click', handleClick, true)
     document.addEventListener('focusin', handleFocusIn, true)
 
-    // Set initial focus
-    const initialElement = resolveElement(initialFocus)
-    const fallbackElement = resolveElement(fallbackFocus)
-    const firstFocusable = getFirstFocusable(container)
-
-    const elementToFocus =
-      initialElement ??
-      fallbackElement ??
-      firstFocusable ??
-      container
-
     // Make container focusable as fallback
     if (!container.hasAttribute('tabindex')) {
       container.setAttribute('tabindex', '-1')
     }
 
-    focusElement(elementToFocus as HTMLElement, { preventScroll: true })
+    // Set initial focus (initialFocus: false keeps the current focus when it
+    // is inside the trap, otherwise focuses the container itself)
+    if (initialFocus === false) {
+      if (!isInside(getActiveElement())) {
+        focusElement(container, { preventScroll: true })
+      }
+    } else {
+      const elementToFocus =
+        resolveElement(initialFocus) ??
+        resolveElement(fallbackFocus) ??
+        getFirstFocusable(container) ??
+        container
+
+      focusElement(elementToFocus, { preventScroll: true })
+    }
 
     onActivate?.()
   }
@@ -164,6 +214,17 @@ export function createFocusTrap(config: FocusTrapConfig): FocusTrap {
 
     active = false
     paused = false
+    suspended = false
+
+    // Leave the trap stack and resume the trap below if this was on top
+    const index = trapStack.indexOf(handle)
+    if (index !== -1) {
+      const wasTop = index === trapStack.length - 1
+      trapStack.splice(index, 1)
+      if (wasTop) {
+        trapStack[trapStack.length - 1]?.resume()
+      }
+    }
 
     // Remove event listeners
     document.removeEventListener('keydown', handleKeyDown, true)
@@ -172,11 +233,15 @@ export function createFocusTrap(config: FocusTrapConfig): FocusTrap {
     document.removeEventListener('focusin', handleFocusIn, true)
 
     // Restore focus
-    const returnElement = resolveElement(returnFocus)
-    if (returnElement) {
-      focusElement(returnElement, { preventScroll: true })
-    } else {
-      restoreFocus(true)
+    const saved = savedFocus
+    savedFocus = null
+    if (returnFocusOnDeactivate) {
+      const returnElement = resolveElement(returnFocus)
+      if (returnElement) {
+        focusElement(returnElement, { preventScroll: true })
+      } else {
+        restoreFocusState(saved, true)
+      }
     }
 
     onDeactivate?.()

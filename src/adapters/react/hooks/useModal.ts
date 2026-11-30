@@ -2,12 +2,11 @@
  * useModal hook for React
  */
 
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
-import { createModal } from '../../../core/modal'
+import { useEffect, useRef, useMemo, useCallback } from 'react'
+import { useModalInstance } from '../internal'
 import type {
   Modal,
   ModalConfig,
-  ModalState,
   AnimationState,
   TriggerProps,
   OverlayProps,
@@ -54,55 +53,22 @@ export interface UseModalReturn {
  * Hook to create and manage a modal
  */
 export function useModal(config?: ModalConfig): UseModalReturn {
-  // Create modal instance once
-  const modalRef = useRef<Modal | null>(null)
-  const configRef = useRef<string>('')
-
-  if (!modalRef.current) {
-    modalRef.current = createModal(config)
-  }
-
-  // Track state
-  const [state, setState] = useState<ModalState>(() =>
-    modalRef.current!.getState()
+  const { modal, state } = useModalInstance(
+    config ?? {},
+    config?.open ?? config?.defaultOpen ?? false
   )
-
-  // Update config when it changes - use string comparison to avoid reference issues
-  useEffect(() => {
-    const configString = JSON.stringify(config)
-    if (configRef.current !== configString && config) {
-      configRef.current = configString
-      modalRef.current?.setConfig(config)
-    }
-  }, [config])
+  const modalRef = useRef<Modal>(modal)
+  modalRef.current = modal
 
   // Handle controlled mode
   useEffect(() => {
-    if (config?.open !== undefined) {
-      if (config.open && !modalRef.current?.isOpen()) {
-        modalRef.current?.open()
-      } else if (!config.open && modalRef.current?.isOpen()) {
-        modalRef.current?.close()
-      }
+    if (config?.open === undefined) return
+    if (config.open && !modal.isOpen()) {
+      modal.open()
+    } else if (!config.open && modal.isOpen()) {
+      modal.close()
     }
-  }, [config?.open])
-
-  // Subscribe to state changes
-  useEffect(() => {
-    const modal = modalRef.current
-    if (!modal) return
-
-    return modal.subscribe((newState) => {
-      setState(newState)
-    })
-  }, [])
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      modalRef.current?.destroy()
-    }
-  }, [])
+  }, [config?.open, modal])
 
   // Memoize methods
   const open = useCallback(() => modalRef.current?.open(), [])
@@ -159,10 +125,11 @@ export function useModal(config?: ModalConfig): UseModalReturn {
       getTitleProps,
       getDescriptionProps,
       getCloseButtonProps,
-      modal: modalRef.current!,
+      modal,
     }),
     [
       state,
+      modal,
       open,
       close,
       toggle,

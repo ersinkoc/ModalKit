@@ -3,26 +3,40 @@
  */
 
 import type { ScrollLock } from '../types'
-import { getScrollbarWidth } from '../utils/dom'
+import { getScrollbarWidth, isBrowser } from '../utils/dom'
+
+/**
+ * Inline body styles that the lock changes (and restores on unlock)
+ */
+const LOCKED_PROPERTIES = [
+  'overflow',
+  'paddingRight',
+  'position',
+  'top',
+  'left',
+  'width',
+] as const
+
+type LockedProperty = (typeof LOCKED_PROPERTIES)[number]
 
 // Reference counting for multiple modals
 let lockCount = 0
 
-// Store original body styles
-let originalStyles: {
-  overflow: string
-  paddingRight: string
-} | null = null
+// Original inline body styles, captured on the first lock
+let originalStyles: Record<LockedProperty, string> | null = null
+
+// Scroll position saved for the iOS `position: fixed` technique
+let scrollPosition: { x: number; y: number } | null = null
 
 /**
- * Check if iOS Safari
+ * Check if iOS / iPadOS Safari (iPadOS 13+ reports itself as "MacIntel")
  * @internal
  */
-/* c8 ignore start */
 function isIOS(): boolean {
+  if (typeof navigator === 'undefined') return false
   return (
-    typeof navigator !== 'undefined' &&
-    /iPad|iPhone|iPod/.test(navigator.userAgent)
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   )
 }
 
@@ -32,61 +46,71 @@ function isIOS(): boolean {
  */
 function getScrollPosition(): { x: number; y: number } {
   return {
-    x: window.pageXOffset ?? document.documentElement.scrollLeft,
-    y: window.pageYOffset ?? document.documentElement.scrollTop,
+    x: window.scrollX || document.documentElement.scrollLeft || 0,
+    y: window.scrollY || document.documentElement.scrollTop || 0,
   }
 }
-/* c8 ignore stop */
 
-// Store scroll position for iOS fix
-let scrollPosition: { x: number; y: number } | null = null
+function restoreBody(): void {
+  const { style } = document.body
+  if (originalStyles) {
+    for (const property of LOCKED_PROPERTIES) {
+      style[property] = originalStyles[property]
+    }
+    originalStyles = null
+  }
+  if (scrollPosition) {
+    const { x, y } = scrollPosition
+    scrollPosition = null
+    window.scrollTo(x, y)
+  }
+}
 
 /**
  * Lock body scroll
  */
 function lock(): void {
+  // No DOM (SSR): nothing to lock
+  if (!isBrowser()) return
+
   lockCount++
 
   // Only apply lock on first call
   if (lockCount > 1) return
 
-  const scrollbarWidth = getScrollbarWidth()
+  const { style } = document.body
   const hasScrollbar = window.innerWidth > document.documentElement.clientWidth
+  const scrollbarWidth = hasScrollbar ? getScrollbarWidth() : 0
 
   // Save original styles
-  originalStyles = {
-    overflow: document.body.style.overflow,
-    paddingRight: document.body.style.paddingRight,
+  originalStyles = {} as Record<LockedProperty, string>
+  for (const property of LOCKED_PROPERTIES) {
+    originalStyles[property] = style[property]
   }
 
   // Apply lock styles
-  document.body.style.overflow = 'hidden'
+  style.overflow = 'hidden'
 
   // Add padding to prevent layout shift from scrollbar disappearing
-  if (hasScrollbar && scrollbarWidth > 0) {
-    const currentPadding = parseInt(
-      getComputedStyle(document.body).paddingRight,
-      10
-    ) || 0
-    document.body.style.paddingRight = `${currentPadding + scrollbarWidth}px`
+  if (scrollbarWidth > 0) {
+    const currentPadding =
+      parseInt(getComputedStyle(document.body).paddingRight, 10) || 0
+    style.paddingRight = `${currentPadding + scrollbarWidth}px`
   }
 
-  // iOS Safari fix
-  /* c8 ignore start */
+  // iOS Safari ignores overflow:hidden on body; pin the body instead
   if (isIOS()) {
     scrollPosition = getScrollPosition()
-    document.body.style.position = 'fixed'
-    document.body.style.top = `-${scrollPosition.y}px`
-    document.body.style.left = `-${scrollPosition.x}px`
-    document.body.style.width = '100%'
+    style.position = 'fixed'
+    style.top = `-${scrollPosition.y}px`
+    style.left = `-${scrollPosition.x}px`
+    style.width = '100%'
   }
-  /* c8 ignore stop */
 }
 
 /**
  * Unlock body scroll
  */
-/* c8 ignore start */
 function unlock(): void {
   if (lockCount === 0) return
 
@@ -95,24 +119,8 @@ function unlock(): void {
   // Only remove lock on last call
   if (lockCount > 0) return
 
-  // Restore original styles
-  if (originalStyles) {
-    document.body.style.overflow = originalStyles.overflow
-    document.body.style.paddingRight = originalStyles.paddingRight
-    originalStyles = null
-  }
-
-  // iOS Safari fix - restore scroll position
-  if (isIOS() && scrollPosition) {
-    document.body.style.position = ''
-    document.body.style.top = ''
-    document.body.style.left = ''
-    document.body.style.width = ''
-    window.scrollTo(scrollPosition.x, scrollPosition.y)
-    scrollPosition = null
-  }
+  restoreBody()
 }
-/* c8 ignore stop */
 
 /**
  * Check if scroll is locked
@@ -126,23 +134,12 @@ function isLocked(): boolean {
  * @internal
  */
 export function resetScrollLock(): void {
-  if (originalStyles) {
-    document.body.style.overflow = originalStyles.overflow
-    document.body.style.paddingRight = originalStyles.paddingRight
-    originalStyles = null
+  if (isBrowser()) {
+    restoreBody()
   }
-
-  /* c8 ignore start */
-  if (isIOS()) {
-    document.body.style.position = ''
-    document.body.style.top = ''
-    document.body.style.left = ''
-    document.body.style.width = ''
-  }
-  /* c8 ignore stop */
-
-  lockCount = 0
+  originalStyles = null
   scrollPosition = null
+  lockCount = 0
 }
 
 /**

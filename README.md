@@ -36,7 +36,7 @@
 - 🎨 **Headless** - Full styling control
 - ⚛️ **React** - Hooks & components included
 - 📦 **Zero Dependencies**
-- ⚡ **< 3KB** - Tiny bundle size
+- ⚡ **Small** - ~7 KB min+gzip core, ~4 KB more for the React adapter; tree-shakeable
 
 ## Installation
 
@@ -123,6 +123,9 @@ if (name) {
 ```
 
 ## React Integration
+
+React 17+ is an optional peer dependency (TypeScript users also need
+`@types/react`). The components and hooks are StrictMode-safe.
 
 ```tsx
 import {
@@ -217,6 +220,10 @@ const modal = createModal({
   // Scroll behavior
   preventScroll: true,
 
+  // Stacking
+  stackable: true,           // false: opening this modal closes all others
+  closeOnStackedOpen: false, // true: close this modal when another opens on top
+
   // Animation
   animated: false,
   animationDuration: 200,
@@ -248,6 +255,23 @@ modal.isAnimating()       // Check if animating
 modal.getAnimationState() // Get animation state
 modal.destroy()           // Cleanup
 ```
+
+### Behavior notes
+
+- **Focus trap**: Tab / Shift+Tab wrap inside the content. Tab stops skip
+  disabled controls (including inside a disabled `<fieldset>`), `inert` and
+  `hidden` subtrees and negative `tabindex`; elements inside shadow roots
+  hosted in the content count as inside. With stacked modals only the
+  top-most trap is active.
+- **Focus restoration**: each modal remembers the element focused when it
+  opened and returns focus there on close (`restoreFocus: false` disables
+  this, `finalFocusRef` overrides the target).
+- **Escape** closes only the top-most modal.
+- **Scroll lock** is reference counted across modals; it compensates for the
+  scrollbar width and restores the original inline body styles (and the
+  scroll position on iOS) when the last modal closes.
+- **SSR**: both entry points can be imported without a DOM; React modals
+  render closed on the server and open after hydration.
 
 ### Props Getters
 

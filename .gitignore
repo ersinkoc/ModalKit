@@ -43,4 +43,3 @@ test-results/
 
 # Website build artifacts
 website/dist/
-website/public/lib/

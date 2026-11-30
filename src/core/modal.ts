@@ -21,7 +21,7 @@ import type {
 
 import { mergeConfig, DEFAULT_CONFIG } from './config'
 import { createInitialState, createStateManager, shouldBeMounted } from './state'
-import { stackInternal, calculateZIndex } from './stack'
+import { stackInternal, calculateZIndex, modalStack } from './stack'
 import { createFocusTrap } from '../features/focus-trap'
 import { scrollLock } from '../features/scroll-lock'
 import {
@@ -33,11 +33,13 @@ import { getPortalContainer } from '../features/portal'
 import { generateId, createModalIds } from '../utils/id'
 import { contains as domContains } from '../utils/dom'
 import {
-  saveFocus,
-  restoreFocus,
+  captureFocus,
+  restoreFocusState,
   focusElement,
+  getActiveElement,
   getFirstFocusable,
   getLastFocusable,
+  type FocusState,
 } from '../utils/focus'
 
 /**
@@ -53,7 +55,7 @@ export function createModal(userConfig?: ModalConfig): Modal {
 
   // Initialize state
   const initialOpen = config.open ?? config.defaultOpen ?? false
-  const stateManager = createStateManager(createInitialState(initialOpen))
+  const stateManager = createStateManager(createInitialState(false))
 
   // Animation controller
   const animationController = config.animated
@@ -72,14 +74,20 @@ export function createModal(userConfig?: ModalConfig): Modal {
 
   // Focus trap (created lazily)
   let focusTrap: FocusTrap | null = null
+  let trapContainer: HTMLElement | null = null
   let contentElement: HTMLElement | null = null
   let overlayElement: HTMLElement | null = null
   let containerElement: HTMLElement | null = null
 
-  // Keyboard handler
+  // Per-instance side effects of being open
+  let savedFocus: FocusState | null = null
+  let scrollLocked = false
+  let pendingFrame: number | null = null
+
+  // Keyboard handler (reads config on every key press so setConfig applies)
   const handleKeyDown = createKeyboardHandler({
-    closeOnEscape: config.closeOnEscape ?? DEFAULT_CONFIG.closeOnEscape,
-    onEscapeKeyDown: config.onEscapeKeyDown,
+    closeOnEscape: () => config.closeOnEscape ?? DEFAULT_CONFIG.closeOnEscape,
+    onEscapeKeyDown: (event) => config.onEscapeKeyDown?.(event),
     onClose: () => close(),
     isTopMost: () => stateManager.getState().isTopMost,
   })
@@ -94,70 +102,129 @@ export function createModal(userConfig?: ModalConfig): Modal {
     return ref
   }
 
-  function setupFocusTrap(): void {
-    if (!contentElement || focusTrap) return
-    if (!config.trapFocus) return
-
-    focusTrap = createFocusTrap({
-      container: contentElement,
-      initialFocus: resolveElement(config.initialFocusRef),
-      returnFocus: resolveElement(config.finalFocusRef),
-      escapeDeactivates: false, // We handle escape ourselves
-      clickOutsideDeactivates: false,
-    })
+  function cancelPendingFrame(): void {
+    if (pendingFrame !== null) {
+      cancelAnimationFrame(pendingFrame)
+      pendingFrame = null
+    }
   }
 
   function teardownFocusTrap(): void {
+    cancelPendingFrame()
     if (focusTrap) {
       focusTrap.deactivate()
       focusTrap = null
+      trapContainer = null
     }
   }
 
-  function activateFocusTrap(): void {
-    // Create focus trap if needed
-    if (!focusTrap && config.trapFocus && contentElement) {
-      setupFocusTrap()
-    }
+  /**
+   * Trap and/or move focus into the mounted content of an open modal
+   */
+  function activateFocus(): void {
+    pendingFrame = null
+    const element = contentElement
+    if (!element || !isOpen()) return
 
-    // Activate if exists and not active
-    if (focusTrap && !focusTrap.isActive()) {
-      focusTrap.activate()
+    if (config.trapFocus) {
+      // Content element was replaced: re-create the trap around the new one
+      if (focusTrap && trapContainer !== element) {
+        focusTrap.deactivate()
+        focusTrap = null
+      }
+
+      if (!focusTrap) {
+        focusTrap = createFocusTrap({
+          container: element,
+          initialFocus: config.autoFocus
+            ? () => resolveElement(config.initialFocusRef)
+            : false,
+          // The modal restores focus itself (honouring restoreFocus)
+          returnFocusOnDeactivate: false,
+          escapeDeactivates: false, // We handle escape ourselves
+          clickOutsideDeactivates: false,
+          // Overlay clicks must reach the overlay (closeOnOverlayClick)
+          allowOutsideClick: true,
+        })
+        trapContainer = element
+      }
+
+      if (!focusTrap.isActive()) {
+        focusTrap.activate()
+      }
+    } else if (config.autoFocus) {
+      focusElement(
+        resolveElement(config.initialFocusRef) ??
+          getFirstFocusable(element) ??
+          element,
+        { preventScroll: true }
+      )
     }
   }
 
-  function handleOpen(): void {
+  function scheduleFocus(): void {
+    cancelPendingFrame()
+    // Delay to ensure the content (and its children) are in the DOM
+    pendingFrame = requestAnimationFrame(activateFocus)
+  }
+
+  /**
+   * Close other open modals according to the stacking options
+   */
+  function closeConflictingModals(): void {
+    const others = modalStack
+      .getAll()
+      .filter((other) => other !== modal)
+      .reverse()
+
+    for (const other of others) {
+      if (config.stackable === false || other.getConfig().closeOnStackedOpen) {
+        other.close()
+      }
+    }
+  }
+
+  function handleOpen(silent: boolean = false): void {
     const state = stateManager.getState()
     if (state.open) return
 
+    closeConflictingModals()
+
     // Save focus before opening
-    if (config.restoreFocus) {
-      saveFocus()
-    }
+    savedFocus = config.restoreFocus ? captureFocus() : null
 
     // Update state
     stateManager.setState({ open: true, mounted: true })
 
     // Start animation
-    if (config.animated) {
+    if (config.animated && !silent) {
       animationController.startEnter()
     } else {
+      if (config.animated) animationController.skipTo('entered')
       stateManager.setState({ animationState: 'entered' })
     }
 
     // Add to stack
     stackInternal.push(modal as ModalInternal)
 
-    // Lock scroll
-    if (config.preventScroll) {
+    // Lock scroll (only this instance's own lock is released on close)
+    if (config.preventScroll && !scrollLocked) {
       scrollLock.lock()
+      scrollLocked = scrollLock.isLocked()
+    }
+
+    // Content may already be mounted (e.g. rendered while closed)
+    if (contentElement) {
+      scheduleFocus()
     }
 
     // Callbacks
-    config.onOpen?.()
-    config.onOpenChange?.(true)
+    if (!silent) {
+      config.onOpen?.()
+      config.onOpenChange?.(true)
+    }
 
-    // Focus trap will be activated when content is mounted
+    // Focus trap is otherwise activated when content is mounted
     // (via ref callback in getContentProps)
   }
 
@@ -182,17 +249,26 @@ export function createModal(userConfig?: ModalConfig): Modal {
     teardownFocusTrap()
 
     // Unlock scroll
-    if (config.preventScroll) {
+    if (scrollLocked) {
+      scrollLocked = false
       scrollLock.unlock()
     }
 
-    // Restore focus
+    // Restore focus (unless focus now belongs to another open modal)
+    const saved = savedFocus
+    savedFocus = null
     if (config.restoreFocus) {
-      const finalFocus = resolveElement(config.finalFocusRef)
-      if (finalFocus) {
-        focusElement(finalFocus)
-      } else {
-        restoreFocus()
+      const top = modalStack.getTopMost()
+      const focusOwnedByOtherModal =
+        top !== null && top !== modal && top.contains(getActiveElement())
+
+      if (!focusOwnedByOtherModal) {
+        const finalFocus = resolveElement(config.finalFocusRef)
+        if (finalFocus) {
+          focusElement(finalFocus)
+        } else {
+          restoreFocusState(saved)
+        }
       }
     }
 
@@ -342,18 +418,12 @@ export function createModal(userConfig?: ModalConfig): Modal {
 
     const props: ContentProps = {
       ref: (el) => {
-        const wasNull = contentElement === null
+        const changed = el !== contentElement
         contentElement = el
 
-        // Setup and activate focus trap when content is mounted
-        if (el && wasNull && state.open) {
-          setupFocusTrap()
-          if (config.autoFocus) {
-            // Delay to ensure element is in DOM
-            requestAnimationFrame(() => {
-              activateFocusTrap()
-            })
-          }
+        // Trap / move focus once content is mounted while open
+        if (el && changed && isOpen()) {
+          scheduleFocus()
         }
       },
       role: config.role ?? DEFAULT_CONFIG.role,
@@ -430,6 +500,8 @@ export function createModal(userConfig?: ModalConfig): Modal {
     }
     teardownFocusTrap()
     animationController.destroy()
+    // Pending exit animations are cancelled: report the final state
+    stateManager.setState({ animationState: 'idle', mounted: false })
     contentElement = null
     overlayElement = null
     containerElement = null
@@ -475,11 +547,13 @@ export function createModal(userConfig?: ModalConfig): Modal {
     _getContentElement: () => contentElement,
     _handleOverlayClick: handleOverlayClick,
     _handleKeyDown: handleKeyDown,
+    _openSilently: () => handleOpen(true),
   }
 
-  // Open if defaultOpen is true
+  // Open if defaultOpen is true (stack, scroll lock and focus bookkeeping
+  // apply, but onOpen/onOpenChange are not called for the initial state)
   if (initialOpen) {
-    stackInternal.push(modal)
+    handleOpen(true)
   }
 
   return modal

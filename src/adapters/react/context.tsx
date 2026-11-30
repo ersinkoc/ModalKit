@@ -11,15 +11,26 @@ import React, {
   type ReactNode,
 } from 'react'
 import { createModal } from '../../core/modal'
+import { useDeferredUnmount } from './internal'
 import type { ModalConfig, Modal } from '../../types'
 
 /**
  * Modal instance wrapper for imperative API
  */
+const MANAGED_SIZES = {
+  sm: '400px',
+  md: '500px',
+  lg: '600px',
+  xl: '800px',
+  full: '100%',
+} as const
+
 interface ManagedModal {
   id: string
   modal: Modal
   content: ReactNode | ((props: { close: () => void }) => ReactNode)
+  title?: string
+  size?: keyof typeof MANAGED_SIZES
   config: ModalConfig
 }
 
@@ -111,6 +122,8 @@ export function ModalProvider({ children }: ModalProviderProps): React.ReactElem
         id,
         modal,
         content,
+        title,
+        size,
         config: modalConfig,
       })
 
@@ -138,6 +151,13 @@ export function ModalProvider({ children }: ModalProviderProps): React.ReactElem
     })
   }, [modals])
 
+  // Close managed modals (stack, scroll lock, focus trap) when the provider
+  // unmounts
+  useDeferredUnmount(() => {
+    modals.forEach((managed) => managed.modal.destroy())
+    modals.clear()
+  })
+
   const value = useMemo(
     (): ModalContextValue => ({
       modals,
@@ -152,7 +172,7 @@ export function ModalProvider({ children }: ModalProviderProps): React.ReactElem
   // Render managed modals
   const managedModalElements: ReactNode[] = []
   modals.forEach((managed) => {
-    const { id, modal, content } = managed
+    const { id, modal, content, title, size = 'md' } = managed
     const state = modal.getState()
 
     if (!state.mounted) return
@@ -204,11 +224,16 @@ export function ModalProvider({ children }: ModalProviderProps): React.ReactElem
                 backgroundColor: 'white',
                 borderRadius: '8px',
                 padding: '24px',
-                maxWidth: '500px',
+                maxWidth: MANAGED_SIZES[size],
                 width: '100%',
                 boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
               }}
             >
+              {title && (
+                <h2 {...modal.getTitleProps()} style={{ margin: '0 0 8px 0', fontSize: '18px' }}>
+                  {title}
+                </h2>
+              )}
               {renderedContent}
             </div>
           </div>

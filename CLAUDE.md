@@ -9,25 +9,25 @@ ModalKit is a zero-dependency headless modal/dialog library with stacking, focus
 - React adapter (`@oxog/modalkit/react`) with hooks and components
 - Built-in dialogs: Confirm, Alert, and Prompt (promise-based)
 - Full WAI-ARIA accessibility support
-- Bundle size: ~6KB gzipped (core) / ~10KB gzipped (with React)
+- Bundle size: ~7KB gzipped (core) / ~11KB gzipped (with React)
 
 ## Commands
 
 ```bash
 # Development
 npm run dev          # Watch mode build with tsup
-npm run build        # Full build (core + React + copy to website)
-npm run build:core   # Build core library only
-npm run build:react  # Build React adapter only
+npm run build        # Build both entries (shared chunks) + copy to website/public/lib
 
 # Testing
-npm test             # Run Vitest in watch mode
-npm run test:run     # Run Vitest once (CI mode)
-npm run test:coverage # Run tests with coverage report
+npm test             # Run Vitest once
+npm run test:watch   # Run Vitest in watch mode
+npm run test:coverage # Run tests with enforced coverage thresholds
+npm run test:package # Pack, install and smoke-test the published archive
 
 # Quality
-npm run lint         # ESLint on src with .ts/.tsx
-npm run typecheck    # TypeScript type checking (noEmit)
+npm run lint         # ESLint on src and tests (--max-warnings=0)
+npm run typecheck    # tsc for src and for tests (tsconfig.test.json)
+npm run check        # lint + typecheck + test:coverage
 ```
 
 ## Architecture

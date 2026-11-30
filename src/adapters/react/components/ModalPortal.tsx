@@ -30,7 +30,6 @@ export function ModalPortal({
     return null
   }
 
-  const portalTarget = container ?? modal.getPortalTarget()
   const portalProps = modal.getPortalProps()
 
   const content = (
@@ -42,5 +41,15 @@ export function ModalPortal({
     </div>
   )
 
-  return createPortal(content, portalTarget)
+  // disablePortal: render in place
+  if (modal.getConfig().disablePortal) {
+    return content
+  }
+
+  // No DOM to portal into (server rendering)
+  if (typeof document === 'undefined') {
+    return null
+  }
+
+  return createPortal(content, container ?? modal.getPortalTarget())
 }
