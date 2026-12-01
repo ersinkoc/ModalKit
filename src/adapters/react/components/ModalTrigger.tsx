@@ -5,6 +5,7 @@
 import React, { type ReactElement, cloneElement, isValidElement } from 'react'
 import { useModalComponentContext } from './Modal'
 import { callWithNativeEvent } from '../events'
+import { mergeAsChildProps } from '../slot'
 
 /**
  * ModalTrigger props
@@ -34,13 +35,15 @@ export function ModalTrigger({
   }
 
   if (asChild && isValidElement(children)) {
-    return cloneElement(children as ReactElement<Record<string, unknown>>, {
-      ...triggerProps,
-      onClick: handleClick,
-      className: className
-        ? `${(children.props as Record<string, unknown>).className || ''} ${className}`.trim()
-        : (children.props as Record<string, unknown>).className,
-    })
+    // The child's own onClick runs first; preventDefault() skips ModalKit's
+    return cloneElement(
+      children as ReactElement<Record<string, unknown>>,
+      mergeAsChildProps(children.props as Record<string, unknown>, {
+        ...triggerProps,
+        onClick: handleClick,
+        className,
+      })
+    )
   }
 
   return (

@@ -12,6 +12,7 @@ import React, {
 } from 'react'
 import { useModalComponentContext } from './Modal'
 import { callWithNativeEvent } from '../events'
+import { mergeAsChildProps } from '../slot'
 
 /**
  * ModalClose props
@@ -66,17 +67,20 @@ export function ModalClose({
 
   if (asChild && isValidElement(children)) {
     const childProps = children.props as Record<string, unknown>
-    return cloneElement(children as ReactElement<Record<string, unknown>>, {
-      ...buttonProps,
-      'aria-label':
-        ariaLabel ??
-        (childProps['aria-label'] as string | undefined) ??
-        (hasText(childProps.children as ReactNode) ? undefined : defaultLabel),
-      onClick: handleClick,
-      className: className
-        ? `${(children.props as Record<string, unknown>).className || ''} ${className}`.trim()
-        : (children.props as Record<string, unknown>).className,
-    })
+    // The child's own onClick runs first; preventDefault() skips ModalKit's
+    return cloneElement(
+      children as ReactElement<Record<string, unknown>>,
+      mergeAsChildProps(childProps, {
+        ...buttonProps,
+        'aria-label':
+          ariaLabel ??
+          (childProps['aria-label'] as string | undefined) ??
+          (hasText(childProps.children as ReactNode) ? undefined : defaultLabel),
+        onClick: handleClick,
+        className,
+        style,
+      })
+    )
   }
 
   return (

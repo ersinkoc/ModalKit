@@ -79,6 +79,7 @@ export function createModal(userConfig?: ModalConfig): Modal {
   let contentElement: HTMLElement | null = null
   let overlayElement: HTMLElement | null = null
   let containerElement: HTMLElement | null = null
+  let lastOverlayClick: MouseEvent | null = null
 
   // Per-instance side effects of being open
   let savedFocus: FocusState | null = null
@@ -287,6 +288,11 @@ export function createModal(userConfig?: ModalConfig): Modal {
     const isOverlay = target === overlayElement || target === containerElement
 
     if (!isOverlay) return
+
+    // The overlay and container both carry this handler and are usually
+    // nested, so one click bubbles through both: handle each event once
+    if (e === lastOverlayClick) return
+    lastOverlayClick = e
 
     config.onOverlayClick?.(e)
 
@@ -511,6 +517,7 @@ export function createModal(userConfig?: ModalConfig): Modal {
     contentElement = null
     overlayElement = null
     containerElement = null
+    lastOverlayClick = null
   }
 
   // ============ INTERNAL INTERFACE ============

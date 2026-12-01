@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-12-01
+
+### Fixed
+
+- `<ModalTrigger asChild>` / `<ModalClose asChild>` replaced the child's own
+  `onClick`, so a handler on your button never ran. The child's handler now
+  runs first, and calling `event.preventDefault()` in it skips ModalKit's
+  open/close. `<ModalClose asChild style={...}>` also ignored `style`; it is
+  now merged with the child's style (the child's own values win). The child's
+  `ref` and `className` were already kept.
+- `onOverlayClick` fired twice for one click on `<ModalContainer>` inside
+  `<ModalOverlay>` (the documented layout), and likewise with the `useModal`
+  `getOverlayProps()` / `getContainerProps()` getters nested: both elements
+  carry the overlay click handler and the click bubbled through both. Each
+  click is now handled once.
+
 ## [1.1.1] - 2026-12-01
 
 ### Fixed

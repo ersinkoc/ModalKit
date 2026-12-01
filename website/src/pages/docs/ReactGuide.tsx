@@ -131,9 +131,12 @@ function AsChildExample() {
         <a href="#settings" className="link">Open settings</a>
       </ModalTrigger>
 
-      {/* Same for ModalClose */}
+      {/* Same for ModalClose. The child's own onClick runs first;
+          event.preventDefault() there keeps the modal open */}
       <ModalClose asChild>
-        <button className="btn">Done</button>
+        <button className="btn" onClick={(e) => { if (!window.confirm('Discard changes?')) e.preventDefault() }}>
+          Done
+        </button>
       </ModalClose>
     </Modal>
   )
@@ -251,7 +254,11 @@ export default function ReactGuide() {
         <p>
           <code>ModalTrigger</code> and <code>ModalClose</code> render their own{' '}
           <code>&lt;button&gt;</code>. Use <code>asChild</code> to merge their
-          props onto your element instead of nesting a button in a button:
+          props onto your element instead of nesting a button in a button.
+          The element keeps its own <code>ref</code>, <code>className</code>{' '}
+          and <code>style</code>, and its own <code>onClick</code> runs first
+          (call <code>event.preventDefault()</code> to skip ModalKit&apos;s
+          handler):
         </p>
         <CodeBlock code={asChildPatternCode} language="tsx" />
 

@@ -194,7 +194,7 @@ export default function GettingStarted() {
           </li>
           <li>
             <strong>Small:</strong> ~7 KB min+gzip for the core, ~11 KB
-            together with the React adapter (measured on the 1.1.1 build)
+            together with the React adapter (measured on the 1.1.2 build)
           </li>
           <li>
             <strong>Flexible:</strong> Framework-agnostic core usable from
