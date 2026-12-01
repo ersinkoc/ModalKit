@@ -27,47 +27,50 @@ modal.open()
 modal.close()
 
 // Check if modal is open
-console.log(modal.isOpen()) // true or false`
+console.log(modal.isOpen()) // false`
 
-const propsGettersCode = `// Get props for each element
-const triggerProps = modal.getTriggerProps()
-const overlayProps = modal.getOverlayProps()
-const contentProps = modal.getContentProps()
-const titleProps = modal.getTitleProps()
-const descriptionProps = modal.getDescriptionProps()
-const closeProps = modal.getCloseProps()
+const propsGettersCode = `// Props getters return React-style props (ref, onClick, onKeyDown, style,
+// aria-* and data-* attributes). In React you spread them; for plain DOM
+// elements a small helper applies them:
+function applyProps(el: HTMLElement, props: object): HTMLElement {
+  for (const [key, value] of Object.entries(props)) {
+    if (key === 'ref') value(el) // registers the element with the modal
+    else if (key === 'style') Object.assign(el.style, value)
+    else if (key === 'onClick') el.addEventListener('click', value)
+    else if (key === 'onKeyDown') el.addEventListener('keydown', value)
+    else if (key === 'tabIndex') el.tabIndex = value
+    else if (value !== undefined) el.setAttribute(key, String(value))
+  }
+  return el
+}
 
-// Apply to your elements
-const triggerButton = document.createElement('button')
-Object.assign(triggerButton, triggerProps)
-triggerButton.textContent = 'Open Modal'
-
-const overlay = document.createElement('div')
-Object.assign(overlay, overlayProps)
-overlay.className = 'modal-overlay'`
+applyProps(triggerButton, modal.getTriggerProps())
+applyProps(overlayEl, modal.getOverlayProps())
+applyProps(containerEl, modal.getContainerProps())
+applyProps(contentEl, modal.getContentProps()) // role, aria-modal, Escape handling
+applyProps(titleEl, modal.getTitleProps())
+applyProps(descriptionEl, modal.getDescriptionProps())
+applyProps(closeButton, modal.getCloseButtonProps())`
 
 const subscribeCode = `// Subscribe to state changes
 const unsubscribe = modal.subscribe((state) => {
-  console.log('isOpen:', state.isOpen)
+  console.log('open:', state.open)
   console.log('animationState:', state.animationState)
 
-  // Update your UI based on state
-  if (state.isOpen) {
-    document.body.classList.add('modal-open')
-  } else {
-    document.body.classList.remove('modal-open')
-  }
+  // Show the modal markup while it is mounted
+  modalRoot.hidden = !state.mounted
+  triggerButton.setAttribute('aria-expanded', String(state.open))
 })
 
 // Later, unsubscribe when done
 unsubscribe()`
 
-const reactSetupCode = `// No provider needed! Just import and use the components
+const reactSetupCode = `// No provider is needed for the compound components or for
+// useModal / useConfirm / useAlert / usePrompt.
 import { Modal, ModalPortal, ModalContent } from '@oxog/modalkit/react'
 
-function App() {
-  return <YourApp />
-}`
+// <ModalProvider> is only required if you use useModalContext()
+// (its openModal / closeModal / closeAll registry).`
 
 const reactUsageCode = `import { useState } from 'react'
 import {
@@ -160,7 +163,8 @@ export default function GettingStarted() {
 
         <h3>Setup</h3>
         <p>
-          No provider is needed! Just import and use the components directly:
+          No provider is needed for the components and hooks. Import them
+          directly:
         </p>
         <CodeBlock code={reactSetupCode} language="tsx" />
 
@@ -176,19 +180,25 @@ export default function GettingStarted() {
             <strong>Zero Dependencies:</strong> No external libraries required
           </li>
           <li>
-            <strong>Headless:</strong> Complete styling freedom, no CSS included
+            <strong>Headless core:</strong> No CSS shipped; the React components
+            apply small inline defaults that you can override with{' '}
+            <code>style</code>/<code>className</code>
           </li>
           <li>
-            <strong>Accessible:</strong> WAI-ARIA compliant with focus management
+            <strong>Accessible:</strong> <code>dialog</code>/<code>alertdialog</code>{' '}
+            roles, <code>aria-modal</code>, labelled/described-by wiring,
+            focus trap and focus restoration
           </li>
           <li>
             <strong>Type Safe:</strong> Written in strict TypeScript
           </li>
           <li>
-            <strong>Tiny:</strong> Less than 3KB gzipped
+            <strong>Small:</strong> ~7 KB min+gzip for the core, ~11.5 KB
+            together with the React adapter (measured on the 1.1.0 build)
           </li>
           <li>
-            <strong>Flexible:</strong> Works with any framework or vanilla JS
+            <strong>Flexible:</strong> Framework-agnostic core usable from
+            vanilla JS; a React adapter is included
           </li>
         </ul>
 

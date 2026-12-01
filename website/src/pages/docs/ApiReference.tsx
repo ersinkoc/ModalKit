@@ -1,184 +1,217 @@
 import CodeBlock from '../../components/CodeBlock'
 
-const createModalCode = `import { createModal } from '@oxog/modalkit'
+const createModalCode = `import { createModal, type Modal, type ModalConfig } from '@oxog/modalkit'
 
-const modal = createModal(config?: ModalConfig): Modal`
+// createModal(config?: ModalConfig): Modal
+const config: ModalConfig = { closeOnEscape: true }
+const modal: Modal = createModal(config)`
 
 const modalConfigCode = `interface ModalConfig {
-  // Initial State
-  open?: boolean              // Start open (default: false)
-  defaultOpen?: boolean       // Uncontrolled default state
+  // State
+  open?: boolean                // Open on creation (same as defaultOpen)
+  defaultOpen?: boolean         // Open on creation (default: false)
 
   // Behavior
-  closeOnEscape?: boolean     // Close on Escape key (default: true)
-  closeOnOverlayClick?: boolean // Close on overlay click (default: true)
-  preventScroll?: boolean     // Lock body scroll (default: true)
-  trapFocus?: boolean         // Trap focus in modal (default: true)
+  closeOnEscape?: boolean       // default: true
+  closeOnOverlayClick?: boolean // default: true
+  preventScroll?: boolean       // Lock body scroll (default: true)
+  scrollBehavior?: 'inside' | 'outside' // Container overflow (default: 'inside')
+  trapFocus?: boolean           // default: true
+  stackable?: boolean           // false closes other modals on open (default: true)
+  closeOnStackedOpen?: boolean  // Close when another modal opens (default: false)
 
   // Focus
-  initialFocus?: string | HTMLElement  // Element to focus on open
-  returnFocus?: boolean | string | HTMLElement // Focus on close
-  autoFocus?: boolean         // Auto-focus first element (default: true)
+  autoFocus?: boolean           // default: true
+  restoreFocus?: boolean        // default: true
+  initialFocusRef?: HTMLElement | (() => HTMLElement | null) | null
+  finalFocusRef?: HTMLElement | (() => HTMLElement | null) | null
 
   // Animation
-  animated?: boolean          // Enable animations (default: false)
-  animationDuration?: number  // Duration in ms (default: 200)
+  animated?: boolean            // default: false
+  animationDuration?: number    // ms (default: 200)
+
+  // Portal
+  portalTarget?: HTMLElement | string | null // element or selector (default: #modalkit-portal-root in body)
+  disablePortal?: boolean       // React: render in place (default: false)
 
   // Accessibility
-  role?: 'dialog' | 'alertdialog' // ARIA role (default: 'dialog')
-  ariaLabelledby?: string     // ID of title element
-  ariaDescribedby?: string    // ID of description element
+  id?: string                   // Base for generated ids
+  role?: 'dialog' | 'alertdialog' // default: 'dialog'
+  ariaLabel?: string
+  ariaLabelledBy?: string       // default: getTitleProps().id
+  ariaDescribedBy?: string      // default: getDescriptionProps().id
 
   // Callbacks
-  onOpen?: () => void         // Called when modal opens
-  onClose?: () => void        // Called when modal closes
-  onOpenChange?: (isOpen: boolean) => void // Called on state change
-  onOpened?: () => void       // Called after open animation
-  onClosed?: () => void       // Called after close animation
+  onOpen?: () => void
+  onClose?: () => void
+  onOpenChange?: (open: boolean) => void
+  onAnimationStart?: (type: 'enter' | 'exit') => void
+  onAnimationEnd?: (type: 'enter' | 'exit') => void
+  onEscapeKeyDown?: (event: KeyboardEvent) => void  // preventDefault() keeps it open
+  onOverlayClick?: (event: MouseEvent) => void      // preventDefault() keeps it open
 }`
 
-const modalInterfaceCode = `interface Modal {
+const modalInterfaceCode = `import type {
+  ModalConfig, ModalState, AnimationState, PortalProps, TriggerProps, OverlayProps,
+  ContainerProps, ContentProps, TitleProps, DescriptionProps, CloseButtonProps,
+} from '@oxog/modalkit'
+
+interface Modal {
   // State
   isOpen(): boolean
+  isMounted(): boolean
   getState(): ModalState
+  subscribe(callback: (state: ModalState) => void): () => void
+  getStackOrder(): number
+  isTopMost(): boolean
+  isAnimating(): boolean
+  getAnimationState(): AnimationState
 
   // Actions
   open(): void
   close(): void
   toggle(): void
+  focusFirst(): void
+  focusLast(): void
+  contains(element: Element | null): boolean
+  getPortalTarget(): HTMLElement
 
-  // Props Getters
+  // Props getters
+  getPortalProps(): PortalProps
   getTriggerProps(): TriggerProps
   getOverlayProps(): OverlayProps
+  getContainerProps(): ContainerProps
   getContentProps(): ContentProps
-  getTitleProps(): TitleProps
-  getDescriptionProps(): DescriptionProps
-  getCloseProps(): CloseProps
+  getTitleProps(id?: string): TitleProps
+  getDescriptionProps(id?: string): DescriptionProps
+  getCloseButtonProps(): CloseButtonProps
 
-  // Subscription
-  subscribe(callback: (state: ModalState) => void): () => void
-
-  // Cleanup
+  // Configuration and cleanup
+  getConfig(): ModalConfig
+  setConfig(config: Partial<ModalConfig>): void
   destroy(): void
 }`
 
-const modalStateCode = `interface ModalState {
-  isOpen: boolean
-  animationState: 'idle' | 'entering' | 'entered' | 'exiting' | 'exited'
-  zIndex: number
+const modalStateCode = `type AnimationState = 'idle' | 'entering' | 'entered' | 'exiting' | 'exited'
+
+interface ModalState {
+  open: boolean
+  animationState: AnimationState
+  stackOrder: number   // 1-based position in the stack
+  isTopMost: boolean
+  mounted: boolean     // true while open or animating out
 }`
 
-const propsGettersCode = `// TriggerProps
+const propsGettersCode = `import type { AnimationState } from '@oxog/modalkit'
+
 interface TriggerProps {
-  onClick: () => void
+  type: 'button'
   'aria-haspopup': 'dialog'
   'aria-expanded': boolean
-  'aria-controls': string
+  'data-modalkit-trigger': ''
+  onClick: (e: MouseEvent) => void
 }
 
-// OverlayProps
 interface OverlayProps {
-  onClick: () => void
+  ref: (el: HTMLElement | null) => void
+  'data-modalkit-overlay': ''
   'data-state': AnimationState
+  style: { position: 'fixed'; inset: '0'; zIndex: number }
+  onClick: (e: MouseEvent) => void
 }
 
-// ContentProps
+interface ContainerProps {
+  ref: (el: HTMLElement | null) => void
+  'data-modalkit-container': ''
+  'data-state': AnimationState
+  style: {
+    position: 'fixed'; inset: '0'; display: 'flex'
+    alignItems: string; justifyContent: string; zIndex: number; overflow: string
+  }
+  onClick: (e: MouseEvent) => void
+}
+
 interface ContentProps {
+  ref: (el: HTMLElement | null) => void
   role: 'dialog' | 'alertdialog'
-  'aria-modal': 'true'
-  'aria-labelledby': string | undefined
-  'aria-describedby': string | undefined
-  tabIndex: -1
+  'aria-modal': true
+  'aria-label'?: string
+  'aria-labelledby'?: string
+  'aria-describedby'?: string
+  'data-modalkit-content': ''
   'data-state': AnimationState
-  id: string
+  tabIndex: -1
+  onKeyDown: (e: KeyboardEvent) => void
 }
 
-// TitleProps
-interface TitleProps {
-  id: string
+interface TitleProps { id: string; 'data-modalkit-title': '' }
+interface DescriptionProps { id: string; 'data-modalkit-description': '' }
+
+interface CloseButtonProps {
+  type: 'button'
+  'aria-label': string // 'Close'
+  'data-modalkit-close': ''
+  onClick: (e: MouseEvent) => void
 }
 
-// DescriptionProps
-interface DescriptionProps {
-  id: string
+// Handlers take DOM events. In React, call them with event.nativeEvent.`
+
+const dialogFunctionsCode = `import { confirm, alert, prompt } from '@oxog/modalkit'
+import type { ConfirmOptions, AlertOptions, PromptOptions } from '@oxog/modalkit'
+
+// confirm(message: string | ConfirmOptions): Promise<boolean>
+// confirm(options: ConfirmOptionsAdvanced): Promise<string | boolean>
+const confirmOptions: ConfirmOptions = {
+  title: 'Delete?',      // optional
+  message: 'This cannot be undone.',
+  confirmText: 'Delete', // default: 'Confirm'
+  cancelText: 'Keep',    // default: 'Cancel'
+  variant: 'danger',     // 'default' | 'danger' | 'warning'
+  closeOnEscape: true,   // default: true
 }
+const ok: boolean = await confirm(confirmOptions)
 
-// CloseProps
-interface CloseProps {
-  onClick: () => void
-  'aria-label': 'Close'
-}`
+// alert(message: string | AlertOptions): Promise<void>
+const alertOptions: AlertOptions = {
+  title: 'Saved',        // optional
+  message: 'Your changes were saved.',
+  confirmText: 'OK',     // default: 'OK'
+  variant: 'success',    // 'default' | 'success' | 'warning' | 'error' | 'info'
+}
+await alert(alertOptions)
 
-const dialogFunctionsCode = `// Confirm Dialog
-import { confirm } from '@oxog/modalkit'
+// prompt(message: string | PromptOptions): Promise<string | null>
+const promptOptions: PromptOptions = {
+  title: 'Rename',
+  message: 'New name:',  // optional
+  defaultValue: 'Untitled',
+  placeholder: 'Name',
+  type: 'text',          // 'text' | 'password' | 'email' | 'number' | 'tel' | 'url'
+  required: true,
+  minLength: 1,
+  maxLength: 50,
+  validate: (value) => value.trim() !== '' || 'Name cannot be blank',
+  confirmText: 'OK',     // default: 'OK'
+  cancelText: 'Cancel',  // default: 'Cancel'
+}
+const name: string | null = await prompt(promptOptions)`
 
-const result = await confirm({
-  title: string
-  message: string
-  confirmText?: string  // default: 'Confirm'
-  cancelText?: string   // default: 'Cancel'
-  variant?: 'default' | 'danger' | 'warning'
-  closeOnOverlayClick?: boolean
-  closeOnEscape?: boolean
-  animated?: boolean
-  animationDuration?: number
-}): Promise<boolean>
+const stackFunctionsCode = `import { modalStack } from '@oxog/modalkit'
 
-// Alert Dialog
-import { alert } from '@oxog/modalkit'
+modalStack.count()          // number of open modals
+modalStack.isEmpty()        // boolean
+modalStack.getAll()         // Modal[] (bottom to top)
+modalStack.getTopMost()     // Modal | null
+modalStack.getByOrder(1)    // Modal | null (1-based)
+modalStack.closeTopMost()   // close the top modal
+modalStack.closeAll()       // close all, top to bottom
 
-await alert({
-  title: string
-  message: string
-  confirmText?: string  // default: 'OK'
-  variant?: 'info' | 'success' | 'warning' | 'error'
-  closeOnEscape?: boolean
-  animated?: boolean
-  animationDuration?: number
-}): Promise<void>
+// Events: 'push' | 'pop' receive the modal, 'change' receives all open modals
+const unsubscribe = modalStack.on('change', (modals) => console.log(modals.length))
+unsubscribe()`
 
-// Prompt Dialog
-import { prompt } from '@oxog/modalkit'
-
-const value = await prompt({
-  title: string
-  message: string
-  defaultValue?: string
-  placeholder?: string
-  inputType?: 'text' | 'password' | 'email' | 'number'
-  confirmText?: string  // default: 'OK'
-  cancelText?: string   // default: 'Cancel'
-  validate?: (value: string) => true | string
-  closeOnOverlayClick?: boolean
-  closeOnEscape?: boolean
-  animated?: boolean
-  animationDuration?: number
-}): Promise<string | null>`
-
-const stackFunctionsCode = `import {
-  getModalStack,
-  closeTopModal,
-  closeAllModals,
-  configureModalStack,
-} from '@oxog/modalkit'
-
-// Get IDs of all open modals (in stack order)
-getModalStack(): string[]
-
-// Close the topmost modal
-closeTopModal(): void
-
-// Close all open modals
-closeAllModals(): void
-
-// Configure stack behavior
-configureModalStack({
-  baseZIndex?: number  // default: 1000
-  zIndexStep?: number  // default: 1
-}): void`
-
-const reactComponentsCode = `import {
-  ModalProvider,
+const reactComponentsCode = `import { useState } from 'react'
+import {
   Modal,
   ModalTrigger,
   ModalPortal,
@@ -193,106 +226,111 @@ const reactComponentsCode = `import {
   ModalClose,
 } from '@oxog/modalkit/react'
 
-// ModalProvider - Required at app root
-<ModalProvider>
-  {children}
-</ModalProvider>
+function Example() {
+  const [open, setOpen] = useState(false)
 
-// Modal - Root component
-<Modal
-  open?: boolean           // Controlled open state
-  defaultOpen?: boolean    // Uncontrolled default state
-  onOpenChange?: (open: boolean) => void
-  closeOnEscape?: boolean
-  closeOnOverlayClick?: boolean
-  preventScroll?: boolean
-  trapFocus?: boolean
-  animated?: boolean
-  animationDuration?: number
-  role?: 'dialog' | 'alertdialog'
->
-  {children}
-</Modal>
+  return (
+    // Modal: every ModalConfig option as a prop, plus open/defaultOpen/onOpenChange
+    <Modal open={open} onOpenChange={setOpen} closeOnOverlayClick animated>
+      {/* ModalTrigger: renders a <button>; asChild clones its child instead */}
+      <ModalTrigger asChild>
+        <button className="btn">Open</button>
+      </ModalTrigger>
 
-// ModalTrigger - Opens the modal
-<ModalTrigger asChild?: boolean>
-  {children}
-</ModalTrigger>
+      {/* ModalPortal: renders while mounted; container?: HTMLElement */}
+      <ModalPortal>
+        {/* ModalOverlay: className?, style?, children? */}
+        <ModalOverlay className="overlay" />
 
-// ModalPortal - Renders in portal
-<ModalPortal container?: HTMLElement>
-  {children}
-</ModalPortal>
+        {/* ModalContainer: position?: 'center' | 'top', className?, style? */}
+        <ModalContainer position="center">
+          {/* ModalContent: size?: 'sm' | 'md' | 'lg' | 'xl' | 'full', role?, aria-label? */}
+          <ModalContent size="md" className="content">
+            <ModalHeader>
+              <ModalTitle>Title</ModalTitle>
+              <ModalClose />
+            </ModalHeader>
+            <ModalBody>
+              <ModalDescription>Description</ModalDescription>
+            </ModalBody>
+            <ModalFooter>
+              {/* ModalClose: asChild?, aria-label? (default 'Close') */}
+              <ModalClose asChild>
+                <button className="btn">Done</button>
+              </ModalClose>
+            </ModalFooter>
+          </ModalContent>
+        </ModalContainer>
+      </ModalPortal>
+    </Modal>
+  )
+}
 
-// ModalOverlay - Backdrop
-<ModalOverlay className?: string />
-
-// ModalContainer - Positions content
-<ModalContainer className?: string>
-  {children}
-</ModalContainer>
-
-// ModalContent - Main content wrapper
-<ModalContent className?: string>
-  {children}
-</ModalContent>
-
-// ModalHeader, ModalBody, ModalFooter - Layout components
-// ModalTitle - Sets aria-labelledby
-// ModalDescription - Sets aria-describedby
-// ModalClose - Closes the modal`
+// ConfirmDialog / AlertDialog / PromptDialog: see the Dialogs page.
+// ModalProvider + useModalContext(): registry with openModal / closeModal / closeAll.`
 
 const reactHooksCode = `import {
   useModal,
   useConfirm,
   useAlert,
   usePrompt,
+  modals,
 } from '@oxog/modalkit/react'
 
-// useModal - Full control hook
-const modal = useModal(config?: ModalConfig)
-// Returns: Modal interface
+function Hooks() {
+  // useModal(config?: ModalConfig): UseModalReturn
+  // { isOpen, animationState, stackOrder, isTopMost, open, close, toggle,
+  //   focusFirst, focusLast, get*Props getters, modal }
+  const modal = useModal({ closeOnEscape: true })
 
-// useConfirm - Confirm dialog hook
-const confirm = useConfirm()
-const result = await confirm(options): Promise<boolean>
+  // (options: string | ConfirmOptions | ConfirmOptionsAdvanced) => Promise<boolean | string>
+  const confirm = useConfirm()
+  // (options: string | AlertOptions) => Promise<void>
+  const alert = useAlert()
+  // (options: string | PromptOptions) => Promise<string | null>
+  const prompt = usePrompt()
 
-// useAlert - Alert dialog hook
-const alert = useAlert()
-await alert(options): Promise<void>
+  const run = async () => {
+    if (await confirm('Continue?')) {
+      const name = await prompt({ title: 'Name' })
+      await alert(name ?? 'Cancelled')
+    }
+  }
 
-// usePrompt - Prompt dialog hook
-const prompt = usePrompt()
-const value = await prompt(options): Promise<string | null>`
+  return <button onClick={run}>{modal.isOpen ? 'Open' : 'Run'}</button>
+}
 
-const utilityFunctionsCode = `import {
-  createFocusTrap,
-  createScrollLock,
-  createPortal,
-} from '@oxog/modalkit'
+// The hooks need no provider. modals.confirm / modals.alert / modals.prompt
+// are the same functions without a hook.
+void modals.alert('Hello')`
 
-// Focus Trap
-const focusTrap = createFocusTrap(container: HTMLElement, options?: {
-  initialFocus?: string | HTMLElement
-  returnFocus?: boolean | string | HTMLElement
-  escapeDeactivates?: boolean
+const utilityFunctionsCode = `import { createFocusTrap, scrollLock } from '@oxog/modalkit'
+
+// Focus trap
+const focusTrap = createFocusTrap({
+  container: document.getElementById('panel')!,
+  initialFocus: null,             // element, () => element, or false
+  fallbackFocus: null,
+  returnFocus: null,              // element to focus on deactivate
+  returnFocusOnDeactivate: true,  // default: true
+  escapeDeactivates: true,        // default: true
+  clickOutsideDeactivates: false, // default: false
+  allowOutsideClick: false,       // boolean | (e: MouseEvent) => boolean
+  onActivate: () => {},
+  onDeactivate: () => {},
 })
 
-focusTrap.activate(): void
-focusTrap.deactivate(): void
-focusTrap.getFocusableElements(): HTMLElement[]
+focusTrap.activate()
+focusTrap.pause()
+focusTrap.unpause()
+focusTrap.isActive()  // boolean
+focusTrap.isPaused()  // boolean
+focusTrap.deactivate()
 
-// Scroll Lock
-const scrollLock = createScrollLock()
-scrollLock.lock(): void
-scrollLock.unlock(): void
-scrollLock.isLocked(): boolean
-
-// Portal
-const portal = createPortal(container?: HTMLElement)
-portal.mount(element: HTMLElement): void
-portal.unmount(): void
-portal.getContainer(): HTMLElement`
+// Scroll lock (reference counted singleton shared by all modals)
+scrollLock.lock()
+scrollLock.isLocked() // true
+scrollLock.unlock()`
 
 export default function ApiReference() {
   return (
@@ -330,25 +368,29 @@ export default function ApiReference() {
         <p>Built-in dialog utilities:</p>
         <CodeBlock code={dialogFunctionsCode} language="typescript" />
 
-        <h2>Stack Functions</h2>
-        <p>Manage the modal stack:</p>
+        <h2>Modal Stack</h2>
+        <p>Inspect and manage open modals with the <code>modalStack</code> singleton:</p>
         <CodeBlock code={stackFunctionsCode} language="typescript" />
 
         <h2>React Components</h2>
-        <p>React component API:</p>
+        <p>
+          React component API (<code>@oxog/modalkit/react</code>). The React
+          components apply small inline default styles that{' '}
+          <code>style</code> overrides:
+        </p>
         <CodeBlock code={reactComponentsCode} language="tsx" />
 
         <h2>React Hooks</h2>
         <p>React hooks API:</p>
-        <CodeBlock code={reactHooksCode} language="typescript" />
+        <CodeBlock code={reactHooksCode} language="tsx" />
 
-        <h2>Utility Functions</h2>
-        <p>Low-level utilities for advanced use cases:</p>
+        <h2>Utilities</h2>
+        <p>Low-level building blocks used by <code>createModal</code>:</p>
         <CodeBlock code={utilityFunctionsCode} language="typescript" />
 
         <h2>Types</h2>
         <p>
-          All types are exported from the main package:
+          These types are exported from <code>@oxog/modalkit</code>:
         </p>
         <ul>
           <li><code>ModalConfig</code></li>
@@ -360,10 +402,17 @@ export default function ApiReference() {
           <li><code>ContentProps</code></li>
           <li><code>TitleProps</code></li>
           <li><code>DescriptionProps</code></li>
-          <li><code>CloseProps</code></li>
+          <li><code>CloseButtonProps</code></li>
+          <li><code>ContainerProps</code></li>
+          <li><code>PortalProps</code></li>
           <li><code>ConfirmOptions</code></li>
+          <li><code>ConfirmOptionsAdvanced</code></li>
+          <li><code>ConfirmButton</code></li>
           <li><code>AlertOptions</code></li>
           <li><code>PromptOptions</code></li>
+          <li><code>FocusTrap</code>, <code>FocusTrapConfig</code></li>
+          <li><code>ModalStack</code>, <code>StackEvent</code>, <code>ScrollLock</code></li>
+          <li><code>AnimationType</code></li>
         </ul>
       </div>
     </div>

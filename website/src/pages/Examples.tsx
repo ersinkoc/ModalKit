@@ -50,7 +50,7 @@ export default function Examples() {
 
               <LiveDemo
                 title="Animated Modal"
-                description="Smooth CSS transitions with customizable timing"
+                description="Enter/exit animations with CSS keyframes keyed on data-state"
                 code={animatedModalCode}
               >
                 <AnimatedModalDemo />
@@ -92,7 +92,7 @@ export default function Examples() {
                   </li>
                   <li className="flex items-center gap-3">
                     <span className="w-2 h-2 rounded-full bg-green-400" />
-                    Customizable button text and styling
+                    Customizable button text and color variants
                   </li>
                   <li className="flex items-center gap-3">
                     <span className="w-2 h-2 rounded-full bg-green-400" />
@@ -122,7 +122,7 @@ export default function Examples() {
 
               <LiveDemo
                 title="Form Modal"
-                description="Modal with form, validation, and loading states"
+                description="Sign-up form with native validation and a success state"
                 code={formModalCode}
               >
                 <FormModalDemo />
@@ -141,7 +141,7 @@ export default function Examples() {
             <div className="grid lg:grid-cols-2 gap-8">
               <LiveDemo
                 title="Slide-in Drawer"
-                description="Side drawer with smooth CSS transitions for navigation"
+                description="Side navigation drawer built from the same components"
                 code={drawerCode}
               >
                 <DrawerDemo />
@@ -185,7 +185,7 @@ export default function Examples() {
             Want to see the source code for these examples?
           </p>
           <a
-            href="https://github.com/oxog/modalkit/tree/main/website/src/components/demos"
+            href="https://github.com/ersinkoc/ModalKit/tree/main/website/src/components/demos"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-6 py-3 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors border border-gray-700"

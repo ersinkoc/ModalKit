@@ -16,26 +16,34 @@ if (confirmed) {
   console.log('Cancelled')
 }`
 
-const confirmOptionsCode = `const confirmed = await confirm({
+const confirmOptionsCode = `import { confirm } from '@oxog/modalkit'
+
+const confirmed = await confirm({
   // Content
-  title: 'Confirm Action',
-  message: 'Are you sure you want to proceed?',
+  title: 'Confirm Action',          // optional
+  message: 'Are you sure you want to proceed?', // required
 
   // Button text
-  confirmText: 'Yes, proceed',
-  cancelText: 'No, cancel',
+  confirmText: 'Yes, proceed',      // default: 'Confirm'
+  cancelText: 'No, cancel',         // default: 'Cancel'
 
-  // Styling hints (use with your own CSS)
-  variant: 'danger', // 'default' | 'danger' | 'warning'
+  // Colors the confirm button
+  variant: 'danger',                // 'default' | 'danger' | 'warning'
 
   // Behavior
-  closeOnOverlayClick: true,
-  closeOnEscape: true,
+  closeOnEscape: true,              // default: true (resolves false)
+})
 
-  // Animation
-  animated: true,
-  animationDuration: 200,
-})`
+// Custom buttons: resolves with the clicked button's value
+const choice = await confirm({
+  title: 'Unsaved changes',
+  message: 'Save before closing?',
+  buttons: [
+    { text: 'Discard', value: 'discard', variant: 'danger' },
+    { text: 'Cancel', value: false },
+    { text: 'Save', value: 'save', variant: 'primary', autoFocus: true },
+  ],
+}) // 'discard' | 'save' | false`
 
 const alertDialogCode = `import { alert } from '@oxog/modalkit'
 
@@ -58,24 +66,22 @@ await alert({ title: 'Success', message: '...', variant: 'success' })
 await alert({ title: 'Warning', message: '...', variant: 'warning' })
 await alert({ title: 'Error', message: '...', variant: 'error' })`
 
-const alertOptionsCode = `await alert({
+const alertOptionsCode = `import { alert } from '@oxog/modalkit'
+
+await alert({
   // Content
-  title: 'Notification',
-  message: 'This is an important message.',
+  title: 'Notification',             // optional
+  message: 'This is an important message.', // required
 
   // Button text
-  confirmText: 'OK',
+  confirmText: 'OK',                 // default: 'OK'
 
-  // Variant
-  variant: 'info', // 'info' | 'success' | 'warning' | 'error'
+  // Colors the button
+  variant: 'info', // 'default' | 'info' | 'success' | 'warning' | 'error'
+})
 
-  // Behavior
-  closeOnEscape: true,
-
-  // Animation
-  animated: true,
-  animationDuration: 200,
-})`
+// Shorthand
+await alert('Saved!')`
 
 const promptDialogCode = `import { prompt } from '@oxog/modalkit'
 
@@ -101,12 +107,15 @@ const email = await prompt({
   placeholder: 'email@example.com',
 })`
 
-const promptValidationCode = `const age = await prompt({
+const promptValidationCode = `import { prompt } from '@oxog/modalkit'
+
+const age = await prompt({
   title: 'Enter Age',
   message: 'Please enter your age:',
-  inputType: 'number',
+  type: 'number',
+  required: true,                    // empty input shows 'This field is required'
 
-  // Validation function
+  // Return true when valid, or an error message to show under the input
   validate: (value) => {
     const num = parseInt(value, 10)
     if (isNaN(num)) {
@@ -115,21 +124,16 @@ const promptValidationCode = `const age = await prompt({
     if (num < 0 || num > 150) {
       return 'Age must be between 0 and 150'
     }
-    return true // Valid
+    return true
   },
 })
 
-// Password input
+// Password input with a length check
 const password = await prompt({
   title: 'Enter Password',
   message: 'Please enter your password:',
-  inputType: 'password',
-  validate: (value) => {
-    if (value.length < 8) {
-      return 'Password must be at least 8 characters'
-    }
-    return true
-  },
+  type: 'password',
+  minLength: 8,                      // 'Minimum 8 characters required'
 })`
 
 const reactDialogsCode = `import { useConfirm, useAlert, usePrompt } from '@oxog/modalkit/react'
@@ -175,7 +179,8 @@ function MyComponent() {
   )
 }`
 
-const reactComponentsCode = `import {
+const reactComponentsCode = `import { useState } from 'react'
+import {
   ConfirmDialog,
   AlertDialog,
   PromptDialog,
@@ -188,11 +193,16 @@ function DialogComponents() {
 
   return (
     <>
+      <button onClick={() => setShowConfirm(true)}>Confirm</button>
+      <button onClick={() => setShowAlert(true)}>Alert</button>
+      <button onClick={() => setShowPrompt(true)}>Prompt</button>
+
       <ConfirmDialog
         open={showConfirm}
         onOpenChange={setShowConfirm}
         title="Confirm Action"
-        message="Are you sure?"
+        description="Are you sure?"
+        variant="danger"
         onConfirm={() => console.log('Confirmed!')}
         onCancel={() => console.log('Cancelled')}
       />
@@ -201,16 +211,18 @@ function DialogComponents() {
         open={showAlert}
         onOpenChange={setShowAlert}
         title="Alert"
-        message="This is an alert!"
+        description="This is an alert!"
         variant="info"
+        onConfirm={() => console.log('Acknowledged')}
       />
 
       <PromptDialog
         open={showPrompt}
         onOpenChange={setShowPrompt}
         title="Input"
-        message="Enter value:"
-        onSubmit={(value) => console.log('Value:', value)}
+        description="Enter value:"
+        required
+        onConfirm={(value) => console.log('Value:', value)}
       />
     </>
   )
@@ -229,9 +241,10 @@ export default function Dialogs() {
 
         <h2>Confirm Dialog</h2>
         <p>
-          The <code>confirm</code> function displays a confirmation dialog and
+          The <code>confirm</code> function renders a ready-made dialog
+          (<code>role="alertdialog"</code>) into <code>document.body</code> and
           returns a Promise that resolves to <code>true</code> if confirmed,
-          or <code>false</code> if cancelled.
+          or <code>false</code> if cancelled or closed with Escape.
         </p>
         <CodeBlock code={confirmDialogCode} language="typescript" filename="confirm.ts" />
 
@@ -277,9 +290,14 @@ export default function Dialogs() {
 
         <h2>Customization</h2>
         <p>
-          While the dialog functions provide convenience, you have full control
-          over styling. The <code>variant</code> prop is a hint that you can
-          use with your own CSS classes.
+          The built-in dialogs (<code>confirm</code>, <code>alert</code>,{' '}
+          <code>prompt</code> and their hooks) are not headless: they render a
+          white card with inline styles, and <code>variant</code> sets the
+          button color. The React <code>ConfirmDialog</code>,{' '}
+          <code>AlertDialog</code> and <code>PromptDialog</code> components accept{' '}
+          <code>className</code> and <code>style</code> for the content box. For
+          full control over markup, build the dialog yourself with{' '}
+          <code>createModal</code> or the <code>Modal</code> components.
         </p>
         <ul>
           <li>
@@ -287,8 +305,13 @@ export default function Dialogs() {
             <code>danger</code>, <code>warning</code>
           </li>
           <li>
-            <strong>Alert variants:</strong> <code>info</code>,{' '}
-            <code>success</code>, <code>warning</code>, <code>error</code>
+            <strong>Alert variants:</strong> <code>default</code>,{' '}
+            <code>info</code>, <code>success</code>, <code>warning</code>,{' '}
+            <code>error</code>
+          </li>
+          <li>
+            Overlay clicks do not close the built-in dialogs; use the buttons
+            or Escape.
           </li>
         </ul>
 

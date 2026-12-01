@@ -3,19 +3,25 @@ import CodeBlock from '../../components/CodeBlock'
 const ariaExampleCode = `import { createModal } from '@oxog/modalkit'
 
 const modal = createModal({
+  id: 'settings',
   role: 'dialog', // or 'alertdialog' for alerts
-  ariaLabelledby: 'modal-title',
-  ariaDescribedby: 'modal-description',
 })
 
-// The getContentProps() returns:
-{
-  role: 'dialog',
-  'aria-modal': 'true',
-  'aria-labelledby': 'modal-title',
-  'aria-describedby': 'modal-description',
-  tabIndex: -1,
-}`
+const { ref, onKeyDown, ...attributes } = modal.getContentProps()
+console.log(attributes)
+// {
+//   role: 'dialog',
+//   'aria-modal': true,
+//   'data-modalkit-content': '',
+//   'data-state': 'idle',
+//   tabIndex: -1,
+//   'aria-labelledby': 'settings-title',       // = getTitleProps().id
+//   'aria-describedby': 'settings-description' // = getDescriptionProps().id
+// }
+
+// Override with your own ids or a label:
+const labelled = createModal({ ariaLabelledBy: 'my-heading', ariaDescribedBy: 'my-text' })
+const named = createModal({ ariaLabel: 'Settings' }) // replaces aria-labelledby`
 
 const accessibleMarkupCode = `<!-- Accessible modal structure -->
 <div
@@ -57,31 +63,28 @@ const reactAccessibleCode = `import {
 function AccessibleModal() {
   return (
     <Modal>
-      <ModalTrigger>
-        <button>Open Modal</button>
-      </ModalTrigger>
+      {/* aria-haspopup="dialog" and aria-expanded are added */}
+      <ModalTrigger>Open Modal</ModalTrigger>
       <ModalPortal>
         <ModalOverlay />
         <ModalContainer>
           <ModalContent>
-            {/* ModalTitle auto-generates aria-labelledby */}
             <ModalHeader>
+              {/* ModalContent's aria-labelledby points at this title */}
               <ModalTitle>Accessible Modal</ModalTitle>
-              {/* ModalDescription auto-generates aria-describedby */}
-              <ModalDescription>
-                This modal follows WAI-ARIA best practices.
-              </ModalDescription>
+              {/* No children: renders an icon button with aria-label="Close" */}
+              <ModalClose />
             </ModalHeader>
 
             <ModalBody>
-              <p>Your content here.</p>
+              {/* ModalContent's aria-describedby points at this description */}
+              <ModalDescription>
+                Your content here.
+              </ModalDescription>
             </ModalBody>
 
             <ModalFooter>
-              <ModalClose>
-                {/* aria-label is auto-added */}
-                <button>Close</button>
-              </ModalClose>
+              <ModalClose aria-label="Close dialog">Close</ModalClose>
             </ModalFooter>
           </ModalContent>
         </ModalContainer>
@@ -90,73 +93,73 @@ function AccessibleModal() {
   )
 }`
 
-const alertDialogCode = `import { createModal } from '@oxog/modalkit'
+const alertDialogCode = `import { createModal, alert } from '@oxog/modalkit'
 
 // Use role="alertdialog" for important alerts
 const alertModal = createModal({
   role: 'alertdialog',
-  closeOnEscape: false, // Don't allow easy dismissal
+  closeOnEscape: false, // Require an explicit choice
   closeOnOverlayClick: false,
 })
 
-// Or with the alert() function
-import { alert } from '@oxog/modalkit'
-
+// The built-in confirm(), alert() and prompt() dialogs
+// always use role="alertdialog"
 await alert({
   title: 'Session Expired',
   message: 'Your session has expired. Please log in again.',
-  role: 'alertdialog', // Forces user to acknowledge
 })`
 
 const keyboardNavCode = `// ModalKit handles these keyboard interactions:
 
-// Tab: Move focus to next focusable element
-// Shift + Tab: Move focus to previous focusable element
-// Escape: Close the modal (if closeOnEscape is true)
-// Enter: Activate focused button
+// Tab: Move focus to the next tab stop inside the modal
+// Shift + Tab: Move focus to the previous tab stop inside the modal
+// Escape: Close the top-most modal (if closeOnEscape is true).
+//         Handled by the content element's keydown listener, so focus
+//         must be inside the modal - the focus trap guarantees this.
+// Enter / Space: native button behavior (not intercepted)
 
-// Focus trap ensures:
-// - Tab from last element wraps to first
-// - Shift+Tab from first element wraps to last
-// - Focus cannot escape the modal`
+// Focus trap (trapFocus: true, the default) ensures:
+// - Tab from the last element wraps to the first
+// - Shift+Tab from the first element wraps to the last
+// - Focus moved outside the modal is pulled back in
+// - Only the top-most modal's trap is active when modals are stacked`
 
-const screenReaderCode = `// Screen reader announcements
-// ModalKit ensures proper announcements by:
+const screenReaderCode = `// What ModalKit provides for screen readers:
 
-// 1. Using role="dialog" or role="alertdialog"
-//    - Screen readers announce when dialog opens
+// 1. role="dialog" (or "alertdialog") on the content element
 
 // 2. aria-modal="true"
-//    - Hides background content from screen readers
+//    - Tells assistive technology that content outside the dialog
+//      is inert. ModalKit does NOT add aria-hidden/inert to the rest
+//      of the page; it relies on aria-modal (see below).
 
-// 3. aria-labelledby points to title
-//    - Screen reader announces the title
+// 3. aria-labelledby points to the title id (getTitleProps / ModalTitle)
 
-// 4. aria-describedby points to description
-//    - Screen reader announces the description
+// 4. aria-describedby points to the description id
+//    (getDescriptionProps / ModalDescription)
 
 // 5. Focus management
-//    - Focus moves into modal, SR announces focused element`
+//    - Focus moves into the modal, so the dialog is announced`
 
-const hideBackgroundCode = `// When a modal opens, background content should be
-// hidden from assistive technologies
+const hideBackgroundCode = `// ModalKit relies on aria-modal="true" and the focus trap. It does not
+// modify the rest of the page. If you need to support assistive
+// technology that ignores aria-modal, mark the app root yourself:
+import { createModal } from '@oxog/modalkit'
 
-// ModalKit automatically adds aria-hidden to siblings
-// of the modal portal
+const app = document.getElementById('app')!
 
-// Before modal opens:
-<body>
-  <div id="app">...</div>
-  <div id="modal-root"></div>
-</body>
+const modal = createModal()
 
-// After modal opens:
-<body>
-  <div id="app" aria-hidden="true">...</div>
-  <div id="modal-root">
-    <div role="dialog">...</div>
-  </div>
-</body>`
+// subscribe() runs before focus is restored on close, so the opener
+// inside #app is focusable again in time (onClose runs after that)
+modal.subscribe((state) => {
+  if (state.open) app.setAttribute('inert', '')
+  else app.removeAttribute('inert')
+})
+
+// Render the modal outside #app (the default portal target is a
+// #modalkit-portal-root div appended to <body>), otherwise it
+// becomes inert too.`
 
 const focusIndicatorsCode = `/* Always show focus indicators for accessibility */
 .modal-content *:focus {
@@ -201,14 +204,18 @@ export default function Accessibility() {
       <div className="prose-custom">
         <h1>Accessibility</h1>
         <p>
-          ModalKit is designed with accessibility as a core feature. It follows
-          WAI-ARIA best practices to ensure modals are usable by everyone,
-          including users of assistive technologies.
+          ModalKit implements the core of the WAI-ARIA dialog pattern: dialog
+          roles, <code>aria-modal</code>, labelled/described-by wiring, a focus
+          trap, Escape to close and focus restoration. Your markup still
+          decides much of the result (a visible title, labelled controls,
+          focus styles), so test with a keyboard and a screen reader.
         </p>
 
         <h2>ARIA Attributes</h2>
         <p>
-          ModalKit automatically adds the necessary ARIA attributes:
+          <code>getContentProps()</code> returns the dialog's ARIA attributes.
+          The default label and description ids match the ids returned by{' '}
+          <code>getTitleProps()</code> and <code>getDescriptionProps()</code>:
         </p>
         <CodeBlock code={ariaExampleCode} language="typescript" filename="aria.ts" />
 
@@ -245,9 +252,11 @@ export default function Accessibility() {
 
         <h2>Background Content</h2>
         <p>
-          Background content is hidden from assistive technologies:
+          ModalKit does not add <code>aria-hidden</code> or <code>inert</code>{' '}
+          to background content. If you need that, toggle it from a state
+          subscription:
         </p>
-        <CodeBlock code={hideBackgroundCode} language="html" />
+        <CodeBlock code={hideBackgroundCode} language="typescript" />
 
         <h2>Focus Indicators</h2>
         <p>
@@ -299,7 +308,13 @@ export default function Accessibility() {
         <ul>
           <li>
             <strong>Missing title:</strong> Always include a visible title
-            with <code>aria-labelledby</code>
+            with <code>aria-labelledby</code>. Note that the default{' '}
+            <code>aria-labelledby</code>/<code>aria-describedby</code> point at
+            the generated ids even when no title or description is rendered, and
+            a custom <code>id</code> on <code>ModalTitle</code> or{' '}
+            <code>ModalDescription</code> is not picked up by{' '}
+            <code>ModalContent</code> - pass <code>ariaLabelledBy</code>/
+            <code>ariaDescribedBy</code> to <code>Modal</code> in that case.
           </li>
           <li>
             <strong>Removing focus outlines:</strong> Never remove focus

@@ -1,6 +1,6 @@
 import CodeBlock from '../../components/CodeBlock'
 
-const stackingExampleCode = `import { createModal, getModalStack } from '@oxog/modalkit'
+const stackingExampleCode = `import { createModal, modalStack } from '@oxog/modalkit'
 
 // Create multiple modals
 const modal1 = createModal({ id: 'modal-1' })
@@ -8,41 +8,39 @@ const modal2 = createModal({ id: 'modal-2' })
 const modal3 = createModal({ id: 'modal-3' })
 
 // Open modals in sequence
-modal1.open() // z-index: 1000
-modal2.open() // z-index: 1001
-modal3.open() // z-index: 1002
+modal1.open()
+modal2.open()
+modal3.open()
 
-// Get the current stack
-const stack = getModalStack()
-console.log(stack) // ['modal-1', 'modal-2', 'modal-3']
+console.log(modalStack.count())                  // 3
+console.log(modalStack.getTopMost() === modal3)  // true
+console.log(modal1.getStackOrder())              // 1
+console.log(modal3.isTopMost())                  // true
 
 // Close the top modal
 modal3.close()
 
 // Now modal2 is on top
-console.log(getModalStack()) // ['modal-1', 'modal-2']`
+console.log(modalStack.getTopMost() === modal2)  // true`
 
-const zIndexCode = `import { createModal, configureModalStack } from '@oxog/modalkit'
-
-// Configure the base z-index (default is 1000)
-configureModalStack({
-  baseZIndex: 9000,
-  zIndexStep: 10,
-})
+const zIndexCode = `import { createModal } from '@oxog/modalkit'
 
 const modal1 = createModal()
 const modal2 = createModal()
 
-modal1.open() // z-index: 9000
-modal2.open() // z-index: 9010
+modal1.open()
+modal2.open()
 
-// Get current z-index for a modal
-const state = modal1.getState()
-console.log(state.zIndex) // 9000`
+// z-index = 1000 + (stackOrder - 1) * 10 for the overlay,
+// +1 for the container. The base and step are fixed.
+console.log(modal1.getOverlayProps().style.zIndex)   // 1000
+console.log(modal2.getOverlayProps().style.zIndex)   // 1010
+console.log(modal2.getContainerProps().style.zIndex) // 1011`
 
 const escapeHandlingCode = `import { createModal } from '@oxog/modalkit'
 
-// Only the top modal closes on Escape by default
+// Escape is handled by the content element's keydown handler
+// (getContentProps().onKeyDown) and only acts for the top-most modal
 const modal1 = createModal({ closeOnEscape: true })
 const modal2 = createModal({ closeOnEscape: true })
 
@@ -53,87 +51,95 @@ modal2.open()
 // Then pressing Escape again closes modal1`
 
 const reactStackingCode = `import { useState } from 'react'
-import { Modal, ModalTrigger, ModalContent, ModalClose } from '@oxog/modalkit/react'
+import {
+  Modal,
+  ModalPortal,
+  ModalOverlay,
+  ModalContainer,
+  ModalContent,
+  ModalTitle,
+  ModalClose,
+} from '@oxog/modalkit/react'
+
+// Render a Modal from inside another modal's content to stack it
+function NestedModal({ level }: { level: number }) {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <>
+      <button onClick={() => setOpen(true)}>Open level {level}</button>
+
+      <Modal open={open} onOpenChange={setOpen}>
+        <ModalPortal>
+          <ModalOverlay className="fixed inset-0 bg-black/40" />
+          <ModalContainer>
+            <ModalContent className="modal-content">
+              <ModalTitle>Modal level {level}</ModalTitle>
+              {level < 3 && <NestedModal level={level + 1} />}
+              <ModalClose>Close</ModalClose>
+            </ModalContent>
+          </ModalContainer>
+        </ModalPortal>
+      </Modal>
+    </>
+  )
+}
 
 function StackedModals() {
-  return (
-    <Modal>
-      <ModalTrigger>
-        <button>Open First Modal</button>
-      </ModalTrigger>
-      <ModalContent className="modal-content">
-        <h2>First Modal</h2>
-        <p>This is the first modal in the stack.</p>
-
-        {/* Nested modal */}
-        <Modal>
-          <ModalTrigger>
-            <button>Open Second Modal</button>
-          </ModalTrigger>
-          <ModalContent className="modal-content">
-            <h2>Second Modal</h2>
-            <p>This modal is on top of the first one.</p>
-
-            {/* Another nested modal */}
-            <Modal>
-              <ModalTrigger>
-                <button>Open Third Modal</button>
-              </ModalTrigger>
-              <ModalContent className="modal-content">
-                <h2>Third Modal</h2>
-                <p>This is the topmost modal.</p>
-                <ModalClose>
-                  <button>Close</button>
-                </ModalClose>
-              </ModalContent>
-            </Modal>
-
-            <ModalClose>
-              <button>Close</button>
-            </ModalClose>
-          </ModalContent>
-        </Modal>
-
-        <ModalClose>
-          <button>Close</button>
-        </ModalClose>
-      </ModalContent>
-    </Modal>
-  )
+  return <NestedModal level={1} />
 }`
 
-const closeAllModalsCode = `import { closeAllModals, closeTopModal, getModalStack } from '@oxog/modalkit'
+const closeAllModalsCode = `import { modalStack } from '@oxog/modalkit'
 
 // Close only the topmost modal
-closeTopModal()
+modalStack.closeTopMost()
 
-// Close all open modals
-closeAllModals()
+// Close all open modals (top to bottom)
+modalStack.closeAll()
 
-// Check if any modals are open
-const stack = getModalStack()
-const hasOpenModals = stack.length > 0`
+// Inspect the stack
+const hasOpenModals = !modalStack.isEmpty()
+const open = modalStack.getAll()      // bottom to top
+const second = modalStack.getByOrder(2)
 
-const overlayBehaviorCode = `// By default, clicking overlay closes only the top modal
+// Listen for changes
+const off = modalStack.on('change', (modals) => {
+  console.log('open modals:', modals.length)
+})
+off()`
+
+const overlayBehaviorCode = `import { createModal } from '@oxog/modalkit'
+
+// Clicking a modal's overlay/container closes only that modal
 const modal = createModal({
   closeOnOverlayClick: true,
-})
+  onOverlayClick: (event) => {
+    // call event.preventDefault() to keep the modal open
+  },
+})`
 
-// The overlay click only affects the modal it belongs to
-// Lower modals in the stack are not affected`
+const stackOptionsCode = `import { createModal } from '@oxog/modalkit'
 
-const focusStackCode = `// Focus is automatically managed in the stack
-// When a modal opens, it traps focus
-// When it closes, focus returns to the previous modal (or trigger)
+// Opening this modal closes every other open modal
+const exclusive = createModal({ stackable: false })
+
+// This modal closes itself when another modal opens on top of it
+const transient = createModal({ closeOnStackedOpen: true })`
+
+const focusStackCode = `import { createModal } from '@oxog/modalkit'
+
+// Only the top-most modal's focus trap is active.
+// When it closes, the trap below resumes and focus returns
+// to the element that opened the top modal.
 
 const modal1 = createModal({ trapFocus: true })
 const modal2 = createModal({ trapFocus: true })
 
 modal1.open() // Focus trapped in modal1
-modal2.open() // Focus trapped in modal2
+modal2.open() // Focus trapped in modal2 (modal1's trap suspended)
 
-modal2.close() // Focus returns to modal1
-modal1.close() // Focus returns to original trigger`
+modal2.close() // Focus returns to modal2's opener (inside modal1)
+modal1.close() // Focus returns to modal1's opener`
 
 export default function Stacking() {
   return (
@@ -148,29 +154,32 @@ export default function Stacking() {
 
         <h2>How Stacking Works</h2>
         <p>
-          When multiple modals are open, ModalKit maintains a stack to track
-          their order. Each new modal is added to the top of the stack with
-          an incrementing z-index.
+          When multiple modals are open, ModalKit maintains a stack
+          (<code>modalStack</code>) to track their order. Each new modal is
+          added to the top of the stack with a higher z-index.
         </p>
         <CodeBlock code={stackingExampleCode} language="typescript" filename="stacking.ts" />
 
         <h2>Z-Index Management</h2>
         <p>
-          Z-index values are automatically assigned based on stack position.
-          You can configure the base z-index and step increment:
+          Z-index values are assigned from the stack position and returned in
+          the <code>style</code> of <code>getOverlayProps()</code> and{' '}
+          <code>getContainerProps()</code>:
         </p>
         <CodeBlock code={zIndexCode} language="typescript" />
 
         <h2>Escape Key Handling</h2>
         <p>
-          When Escape is pressed, only the topmost modal closes. This ensures
-          predictable behavior when multiple modals are stacked:
+          When Escape is pressed inside a modal, only the topmost modal closes.
+          The key is handled on the content element, so focus must be inside
+          the modal (the focus trap ensures this by default):
         </p>
         <CodeBlock code={escapeHandlingCode} language="typescript" />
 
         <h2>React Stacked Modals</h2>
         <p>
-          In React, simply nest <code>Modal</code> components to create a stack:
+          In React, render a <code>Modal</code> from inside another modal's
+          content to create a stack:
         </p>
         <CodeBlock code={reactStackingCode} language="tsx" filename="StackedModals.tsx" />
 
@@ -187,10 +196,17 @@ export default function Stacking() {
         </p>
         <CodeBlock code={overlayBehaviorCode} language="typescript" />
 
+        <h2>Stacking Options</h2>
+        <p>
+          Use <code>stackable</code> and <code>closeOnStackedOpen</code> to
+          control whether modals may stack:
+        </p>
+        <CodeBlock code={stackOptionsCode} language="typescript" />
+
         <h2>Focus Management in Stack</h2>
         <p>
-          Focus is properly managed across the stack. When a modal closes,
-          focus returns to the appropriate element:
+          Each modal remembers its own opener. When a modal closes, focus
+          returns to the element that opened it:
         </p>
         <CodeBlock code={focusStackCode} language="typescript" />
 

@@ -4,33 +4,51 @@ const configOptionsCode = `import { createModal } from '@oxog/modalkit'
 
 const modal = createModal({
   // Initial state
-  open: false,           // Start closed (default)
-  defaultOpen: false,    // Uncontrolled default state
+  defaultOpen: false,        // Open immediately on creation (default: false)
 
   // Behavior
-  closeOnEscape: true,       // Close when Escape is pressed
-  closeOnOverlayClick: true, // Close when clicking overlay
-  preventScroll: true,       // Lock body scroll when open
-  trapFocus: true,           // Trap focus within modal
+  closeOnEscape: true,       // Close when Escape is pressed inside the modal
+  closeOnOverlayClick: true, // Close when clicking the overlay/container
+  preventScroll: true,       // Lock body scroll while open
+  scrollBehavior: 'inside',  // Container overflow: 'inside' (auto) | 'outside' (hidden)
+  trapFocus: true,           // Keep Tab/Shift+Tab inside the modal
+  autoFocus: true,           // Focus initialFocusRef or the first control on open
+  restoreFocus: true,        // Return focus to the opener on close
+
+  // Stacking
+  stackable: true,           // false: close other open modals when this one opens
+  closeOnStackedOpen: false, // true: close this modal when another one opens
 
   // Animation
-  animated: true,            // Enable animations
+  animated: true,            // Drive data-state through entering/exiting
   animationDuration: 200,    // Duration in milliseconds
 
   // Accessibility
-  role: 'dialog',            // ARIA role
-  ariaLabelledby: undefined, // Custom label ID
-  ariaDescribedby: undefined,// Custom description ID
+  role: 'dialog',            // 'dialog' | 'alertdialog'
+  ariaLabelledBy: undefined, // Defaults to the id from getTitleProps()
+  ariaDescribedBy: undefined,// Defaults to the id from getDescriptionProps()
 
   // Callbacks
   onOpen: () => console.log('Modal opened'),
   onClose: () => console.log('Modal closed'),
-  onOpenChange: (isOpen) => console.log('State:', isOpen),
+  onOpenChange: (open) => console.log('State:', open),
 })`
 
 const vanillaExampleCode = `import { createModal } from '@oxog/modalkit'
 
-// Create modal instance
+// Props getters return React-style props; apply them to DOM elements
+function applyProps(el: HTMLElement, props: object): HTMLElement {
+  for (const [key, value] of Object.entries(props)) {
+    if (key === 'ref') value(el)
+    else if (key === 'style') Object.assign(el.style, value)
+    else if (key === 'onClick') el.addEventListener('click', value)
+    else if (key === 'onKeyDown') el.addEventListener('keydown', value)
+    else if (key === 'tabIndex') el.tabIndex = value
+    else if (value !== undefined) el.setAttribute(key, String(value))
+  }
+  return el
+}
+
 const modal = createModal({
   closeOnEscape: true,
   closeOnOverlayClick: true,
@@ -38,57 +56,37 @@ const modal = createModal({
   preventScroll: true,
 })
 
-// Get DOM elements
-const triggerBtn = document.getElementById('trigger')
-const modalEl = document.getElementById('modal')
-const overlayEl = document.getElementById('overlay')
-const contentEl = document.getElementById('content')
-const closeBtn = document.getElementById('close')
+const byId = (id: string) => document.getElementById(id)!
+const trigger = byId('trigger')
+const root = byId('modal-root')
+const overlay = byId('overlay')
+const container = byId('container')
 
-// Apply props getters
-const triggerProps = modal.getTriggerProps()
-triggerBtn.onclick = triggerProps.onClick
-triggerBtn.setAttribute('aria-haspopup', triggerProps['aria-haspopup'])
-triggerBtn.setAttribute('aria-expanded', triggerProps['aria-expanded'])
+applyProps(trigger, modal.getTriggerProps())    // click opens the modal
+applyProps(container, modal.getContainerProps()) // backdrop click closes
+applyProps(byId('content'), modal.getContentProps())     // role, aria-*, Escape
+applyProps(byId('title'), modal.getTitleProps())
+applyProps(byId('description'), modal.getDescriptionProps())
+applyProps(byId('close'), modal.getCloseButtonProps())
 
-const overlayProps = modal.getOverlayProps()
-overlayEl.onclick = overlayProps.onClick
-
-const contentProps = modal.getContentProps()
-contentEl.setAttribute('role', contentProps.role)
-contentEl.setAttribute('aria-modal', contentProps['aria-modal'])
-contentEl.tabIndex = contentProps.tabIndex
-
-const closeProps = modal.getCloseProps()
-closeBtn.onclick = closeProps.onClick
-closeBtn.setAttribute('aria-label', closeProps['aria-label'])
-
-// Subscribe to state changes
+// Keep the snapshot attributes in sync with the state
 modal.subscribe((state) => {
-  if (state.isOpen) {
-    modalEl.classList.remove('hidden')
-    modalEl.classList.add('flex')
-  } else {
-    modalEl.classList.add('hidden')
-    modalEl.classList.remove('flex')
-  }
+  root.hidden = !state.mounted
+  trigger.setAttribute('aria-expanded', String(state.open))
+  // z-index depends on the position in the modal stack
+  overlay.style.zIndex = String(modal.getOverlayProps().style.zIndex)
+  container.style.zIndex = String(modal.getContainerProps().style.zIndex)
 })`
 
-const vanillaHtmlCode = `<button id="trigger" class="btn-primary">
-  Open Modal
-</button>
+const vanillaHtmlCode = `<button id="trigger">Open Modal</button>
 
-<div id="modal" class="hidden fixed inset-0 z-50">
-  <div id="overlay" class="absolute inset-0 bg-black/50"></div>
-  <div class="relative flex items-center justify-center min-h-screen p-4">
-    <div id="content" class="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
-      <h2 id="modal-title" class="text-xl font-bold mb-4">Modal Title</h2>
-      <p id="modal-desc" class="text-gray-600 mb-6">
-        This is the modal content.
-      </p>
-      <button id="close" class="btn-primary">
-        Close
-      </button>
+<div id="modal-root" hidden>
+  <div id="overlay" style="position: fixed; inset: 0; background: rgb(0 0 0 / 0.5)"></div>
+  <div id="container">
+    <div id="content" class="dialog">
+      <h2 id="title">Modal Title</h2>
+      <p id="description">This is the modal content.</p>
+      <button id="close">Close</button>
     </div>
   </div>
 </div>`
@@ -173,19 +171,22 @@ function UseModalExample() {
     onClose: () => console.log('Closed!'),
   })
 
+  // The getters' handlers take DOM events, so pass React's nativeEvent
+  const { onClick: onContainerClick, ...container } = modal.getContainerProps()
+  const { onKeyDown, ...content } = modal.getContentProps()
+
   return (
     <>
-      <button {...modal.getTriggerProps()}>
+      <button type="button" aria-haspopup="dialog" aria-expanded={modal.isOpen} onClick={modal.open}>
         Open
       </button>
 
       {modal.isOpen && (
-        <div className="modal-wrapper">
-          <div {...modal.getOverlayProps()} className="overlay" />
-          <div {...modal.getContentProps()} className="content">
+        <div {...container} onClick={(e) => onContainerClick(e.nativeEvent)}>
+          <div {...content} className="content" onKeyDown={(e) => onKeyDown(e.nativeEvent)}>
             <h2 {...modal.getTitleProps()}>Title</h2>
             <p {...modal.getDescriptionProps()}>Description</p>
-            <button {...modal.getCloseProps()}>Close</button>
+            <button type="button" onClick={modal.close}>Close</button>
           </div>
         </div>
       )}
@@ -213,7 +214,9 @@ export default function BasicModal() {
 
         <h2>Vanilla JavaScript</h2>
         <p>
-          Here's a complete example of using ModalKit with vanilla JavaScript:
+          Here's a complete example of using ModalKit without a framework.
+          The props getters return plain objects; a small helper applies them
+          to DOM elements:
         </p>
 
         <h3>HTML Structure</h3>
@@ -255,7 +258,12 @@ export default function BasicModal() {
             <code>getOverlayProps()</code> - Props for the backdrop overlay
           </li>
           <li>
-            <code>getContentProps()</code> - Props for the modal content container
+            <code>getContainerProps()</code> - Props for the positioning
+            container (clicks on it count as backdrop clicks)
+          </li>
+          <li>
+            <code>getContentProps()</code> - Props for the dialog element
+            (role, aria-*, Escape handling, focus-trap ref)
           </li>
           <li>
             <code>getTitleProps()</code> - Props for the modal title
@@ -264,7 +272,7 @@ export default function BasicModal() {
             <code>getDescriptionProps()</code> - Props for the modal description
           </li>
           <li>
-            <code>getCloseProps()</code> - Props for the close button
+            <code>getCloseButtonProps()</code> - Props for the close button
           </li>
         </ul>
 

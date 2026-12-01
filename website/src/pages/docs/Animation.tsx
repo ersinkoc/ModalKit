@@ -13,149 +13,131 @@ modal.subscribe((state) => {
   // 'idle' | 'entering' | 'entered' | 'exiting' | 'exited'
 })`
 
-const animationStatesCode = `// Animation state machine:
+const animationStatesCode = `// Animation state machine (animated: true):
 //
 // CLOSED: idle
 //    |
 //    v (open())
-// OPENING: entering -> entered
+// OPENING: entering --(animationDuration)--> entered
 //    |
 //    v (close())
-// CLOSING: exiting -> exited -> idle
+// CLOSING: exiting --(animationDuration)--> exited -> idle
 //
 // States:
-// - idle: Modal is closed, not animating
+// - idle: Modal is closed and unmounted
 // - entering: Modal is opening (animation in progress)
 // - entered: Modal is fully open
-// - exiting: Modal is closing (animation in progress)
-// - exited: Modal has finished closing, about to become idle`
+// - exiting: Modal is closing; still mounted so it can animate out
+// - exited: Exit finished; becomes idle (and unmounted) on the next tick
+//
+// With animated: false, open() goes straight to 'entered'
+// and close() straight to 'idle'.`
 
-const cssAnimationCode = `/* Example CSS animations */
-.modal-overlay {
-  opacity: 0;
-  transition: opacity 200ms ease-out;
+const cssAnimationCode = `/* The element is mounted already in the "entering" state, so a CSS
+   transition has no previous style to start from. Use keyframe
+   animations keyed on data-state instead. */
+@keyframes modal-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes modal-pop-in {
+  from { opacity: 0; transform: scale(0.95) translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes modal-pop-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: scale(0.95) translateY(-10px); }
 }
 
-.modal-overlay[data-state="entering"],
-.modal-overlay[data-state="entered"] {
-  opacity: 1;
+.modal-overlay[data-state="entering"] {
+  animation: modal-fade-in 200ms ease-out;
 }
-
 .modal-overlay[data-state="exiting"] {
-  opacity: 0;
+  animation: modal-fade-out 200ms ease-in forwards;
 }
 
-.modal-content {
-  transform: scale(0.95) translateY(-10px);
-  opacity: 0;
-  transition: transform 200ms ease-out, opacity 200ms ease-out;
+.modal-content[data-state="entering"] {
+  animation: modal-pop-in 200ms ease-out;
 }
-
-.modal-content[data-state="entering"],
-.modal-content[data-state="entered"] {
-  transform: scale(1) translateY(0);
-  opacity: 1;
-}
-
 .modal-content[data-state="exiting"] {
-  transform: scale(0.95) translateY(-10px);
+  animation: modal-pop-out 200ms ease-in forwards;
+}
+
+/* Still mounted for one tick after the exit animation */
+.modal-overlay[data-state="exited"],
+.modal-content[data-state="exited"] {
   opacity: 0;
 }`
 
-const reactAnimationCode = `import { Modal, ModalContent, ModalOverlay, ModalPortal } from '@oxog/modalkit/react'
+const reactAnimationCode = `import {
+  Modal,
+  ModalTrigger,
+  ModalPortal,
+  ModalOverlay,
+  ModalContainer,
+  ModalContent,
+  ModalTitle,
+  ModalClose,
+} from '@oxog/modalkit/react'
+import './modal.css' // the keyframe CSS from above
 
 function AnimatedModal() {
   return (
     <Modal animated animationDuration={200}>
-      <ModalTrigger>
+      <ModalTrigger asChild>
         <button>Open Modal</button>
       </ModalTrigger>
       <ModalPortal>
-        <ModalOverlay className="modal-overlay" />
+        {/* ModalOverlay and ModalContent render data-state */}
+        <ModalOverlay className="modal-overlay" style={{ background: 'rgb(0 0 0 / 0.5)' }} />
         <ModalContainer>
           <ModalContent className="modal-content">
-            <h2>Animated Modal</h2>
-            <p>This modal has smooth animations.</p>
+            <ModalTitle>Animated Modal</ModalTitle>
+            <p>This modal fades and scales in and out.</p>
+            <ModalClose>Close</ModalClose>
           </ModalContent>
         </ModalContainer>
       </ModalPortal>
     </Modal>
   )
-}
-
-// CSS
-const styles = \`
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  opacity: 0;
-  transition: opacity 200ms;
-}
-
-.modal-overlay[data-state="entering"],
-.modal-overlay[data-state="entered"] {
-  opacity: 1;
-}
-
-.modal-content {
-  transform: scale(0.95);
-  opacity: 0;
-  transition: transform 200ms, opacity 200ms;
-}
-
-.modal-content[data-state="entering"],
-.modal-content[data-state="entered"] {
-  transform: scale(1);
-  opacity: 1;
-}
-\``
-
-const dataAttributesCode = `// ModalKit adds data-state attribute to elements
-// Use this in your CSS for animations
-
-<div data-state="idle">...</div>      // Closed
-<div data-state="entering">...</div>  // Opening animation
-<div data-state="entered">...</div>   // Fully open
-<div data-state="exiting">...</div>   // Closing animation
-<div data-state="exited">...</div>    // Just closed
-
-// The getOverlayProps() and getContentProps() include:
-{
-  'data-state': 'entering' // or other states
 }`
 
-const slideAnimationCode = `/* Slide from bottom */
-.modal-content {
-  transform: translateY(100%);
-  opacity: 0;
-  transition: transform 300ms ease-out, opacity 300ms ease-out;
+const dataAttributesCode = `import { createModal } from '@oxog/modalkit'
+
+const modal = createModal({ animated: true })
+
+// The portal, overlay, container and content props all carry data-state
+// (the React components render it for you):
+//   data-state="idle"      closed
+//   data-state="entering"  opening animation
+//   data-state="entered"   fully open
+//   data-state="exiting"   closing animation
+//   data-state="exited"    exit finished, about to unmount
+
+modal.open()
+console.log(modal.getContentProps()['data-state']) // 'entering'
+console.log(modal.getOverlayProps()['data-state']) // 'entering'`
+
+const slideAnimationCode = `/* Slide up from the bottom */
+@keyframes slide-up-in { from { transform: translateY(100%); opacity: 0; } }
+@keyframes slide-up-out { to { transform: translateY(100%); opacity: 0; } }
+
+.modal-content[data-state="entering"] {
+  animation: slide-up-in 300ms ease-out;
+}
+.modal-content[data-state="exiting"],
+.modal-content[data-state="exited"] {
+  animation: slide-up-out 300ms ease-in forwards;
 }
 
-.modal-content[data-state="entering"],
-.modal-content[data-state="entered"] {
-  transform: translateY(0);
-  opacity: 1;
-}
+/* Slide in from the right (drawer) */
+@keyframes drawer-in { from { transform: translateX(100%); } }
+@keyframes drawer-out { to { transform: translateX(100%); } }
 
-.modal-content[data-state="exiting"] {
-  transform: translateY(100%);
-  opacity: 0;
+.drawer-content[data-state="entering"] {
+  animation: drawer-in 300ms ease-out;
 }
-
-/* Slide from right (drawer) */
-.drawer-content {
-  transform: translateX(100%);
-  transition: transform 300ms ease-out;
-}
-
-.drawer-content[data-state="entering"],
-.drawer-content[data-state="entered"] {
-  transform: translateX(0);
-}
-
-.drawer-content[data-state="exiting"] {
-  transform: translateX(100%);
+.drawer-content[data-state="exiting"],
+.drawer-content[data-state="exited"] {
+  animation: drawer-out 300ms ease-in forwards;
 }`
 
 const callbacksCode = `import { createModal } from '@oxog/modalkit'
@@ -164,28 +146,31 @@ const modal = createModal({
   animated: true,
   animationDuration: 200,
 
-  // Called when modal starts opening
+  // Called when open() starts (before the enter animation)
   onOpen: () => {
     console.log('Modal opening')
   },
 
-  // Called when modal is fully open (after animation)
-  onOpened: () => {
-    console.log('Modal fully opened')
-  },
-
-  // Called when modal starts closing
+  // Called when close() starts (before the exit animation)
   onClose: () => {
     console.log('Modal closing')
   },
 
-  // Called when modal is fully closed (after animation)
-  onClosed: () => {
-    console.log('Modal fully closed')
+  // type is 'enter' or 'exit'
+  onAnimationStart: (type) => {
+    console.log('animation started:', type)
+  },
+
+  // Called after animationDuration ms
+  onAnimationEnd: (type) => {
+    if (type === 'enter') console.log('Modal fully opened')
+    if (type === 'exit') console.log('Modal fully closed')
   },
 })`
 
-const disableAnimationCode = `// Disable animations for specific scenarios
+const disableAnimationCode = `import { createModal } from '@oxog/modalkit'
+
+// Disable animations for specific scenarios
 const modal = createModal({
   animated: false,
 })
@@ -197,7 +182,6 @@ const prefersReducedMotion = window.matchMedia(
 
 const modal2 = createModal({
   animated: !prefersReducedMotion,
-  animationDuration: prefersReducedMotion ? 0 : 200,
 })`
 
 export default function Animation() {
@@ -206,14 +190,16 @@ export default function Animation() {
       <div className="prose-custom">
         <h1>Animation</h1>
         <p>
-          ModalKit provides a flexible animation system based on state
-          transitions. You have complete control over animations using CSS
-          transitions or any animation library.
+          ModalKit does not animate anything itself. With{' '}
+          <code>animated: true</code> it keeps the modal mounted for{' '}
+          <code>animationDuration</code> ms while opening and closing and
+          exposes the phase as <code>data-state</code>, so you can animate
+          it with CSS or any animation library.
         </p>
 
         <h2>Basic Setup</h2>
         <p>
-          Enable animations by setting the <code>animated</code> prop:
+          Enable animations by setting the <code>animated</code> option:
         </p>
         <CodeBlock code={basicAnimationCode} language="typescript" filename="animation.ts" />
 
@@ -225,7 +211,8 @@ export default function Animation() {
 
         <h2>CSS Animations</h2>
         <p>
-          Use CSS transitions with the <code>data-state</code> attribute:
+          Use CSS keyframe animations with the <code>data-state</code>{' '}
+          attribute:
         </p>
         <CodeBlock code={cssAnimationCode} language="css" filename="modal.css" />
 
@@ -234,11 +221,11 @@ export default function Animation() {
           ModalKit automatically adds <code>data-state</code> attributes to
           elements for CSS targeting:
         </p>
-        <CodeBlock code={dataAttributesCode} language="tsx" />
+        <CodeBlock code={dataAttributesCode} language="typescript" />
 
         <h2>React Example</h2>
         <p>
-          Complete React example with CSS animations:
+          Complete React example using the CSS above:
         </p>
         <CodeBlock code={reactAnimationCode} language="tsx" filename="AnimatedModal.tsx" />
 
@@ -277,8 +264,8 @@ export default function Animation() {
             are GPU-accelerated
           </li>
           <li>
-            <strong>Sync duration:</strong> Match CSS transition duration with{' '}
-            <code>animationDuration</code> prop
+            <strong>Sync duration:</strong> Match the CSS animation duration
+            with the <code>animationDuration</code> option
           </li>
           <li>
             <strong>Test on mobile:</strong> Ensure animations are smooth on

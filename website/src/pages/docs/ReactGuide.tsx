@@ -93,96 +93,84 @@ function CustomModal() {
     closeOnEscape: true,
     closeOnOverlayClick: true,
     trapFocus: true,
-    animated: true,
     onOpen: () => console.log('Opened'),
     onClose: () => console.log('Closed'),
   })
 
+  // The getters' event handlers take DOM events: pass e.nativeEvent
+  const { onClick: onOverlayClick, ...overlay } = modal.getOverlayProps()
+  const { onClick: onContainerClick, ...container } = modal.getContainerProps()
+  const { onKeyDown, ...content } = modal.getContentProps()
+
   return (
     <>
-      <button {...modal.getTriggerProps()}>
+      <button type="button" aria-haspopup="dialog" aria-expanded={modal.isOpen} onClick={modal.open}>
         Open
       </button>
 
       {modal.isOpen && (
-        <div className="modal-wrapper">
-          <div
-            {...modal.getOverlayProps()}
-            className="overlay"
-          />
-          <div
-            {...modal.getContentProps()}
-            className="content"
-          >
-            <h2 {...modal.getTitleProps()}>Title</h2>
-            <p {...modal.getDescriptionProps()}>Description</p>
-            <button {...modal.getCloseProps()}>Close</button>
+        <>
+          <div {...overlay} className="overlay" onClick={(e) => onOverlayClick(e.nativeEvent)} />
+          <div {...container} onClick={(e) => onContainerClick(e.nativeEvent)}>
+            <div {...content} className="content" onKeyDown={(e) => onKeyDown(e.nativeEvent)}>
+              <h2 {...modal.getTitleProps()}>Title</h2>
+              <p {...modal.getDescriptionProps()}>Description</p>
+              <button type="button" onClick={modal.close}>Close</button>
+            </div>
           </div>
-        </div>
+        </>
       )}
     </>
   )
 }`
 
-const asChildPatternCode = `// ModalClose supports asChild pattern
-// This merges props onto the child element instead of wrapping it
+const asChildPatternCode = `import { Modal, ModalTrigger, ModalClose } from '@oxog/modalkit/react'
 
-import { ModalClose } from '@oxog/modalkit/react'
+function AsChildExample() {
+  return (
+    <Modal>
+      {/* Without asChild: renders its own <button> around the children */}
+      <ModalTrigger>Open</ModalTrigger>
 
-// Without asChild - renders a button
-<ModalClose>Close</ModalClose>
-// Renders: <button>Close</button>
+      {/* With asChild: props (onClick, aria-*, data-*) are merged onto the child */}
+      <ModalTrigger asChild>
+        <a href="#settings" className="link">Open settings</a>
+      </ModalTrigger>
 
-// With asChild - merges props onto child
-<ModalClose asChild>
-  <span className="close-icon">×</span>
-</ModalClose>
-// Renders: <span class="close-icon" onClick={...}>×</span>`
+      {/* Same for ModalClose */}
+      <ModalClose asChild>
+        <button className="btn">Done</button>
+      </ModalClose>
+    </Modal>
+  )
+}`
 
-const animatedModalCode = `import { useState, useEffect } from 'react'
+const animatedModalCode = `import { useState } from 'react'
 import {
   Modal,
   ModalPortal,
   ModalOverlay,
   ModalContainer,
   ModalContent,
+  ModalTitle,
 } from '@oxog/modalkit/react'
+import './modal.css' // keyframes keyed on [data-state] - see the Animation page
 
 function AnimatedModal() {
   const [open, setOpen] = useState(false)
-  const [isVisible, setIsVisible] = useState(false)
-
-  // Handle animation state
-  useEffect(() => {
-    if (open) {
-      requestAnimationFrame(() => setIsVisible(true))
-    } else {
-      setIsVisible(false)
-    }
-  }, [open])
 
   return (
     <>
       <button onClick={() => setOpen(true)}>Open</button>
 
-      <Modal open={open} onOpenChange={setOpen} animated>
+      {/* animated keeps the modal mounted while data-state is "exiting" */}
+      <Modal open={open} onOpenChange={setOpen} animated animationDuration={200}>
         <ModalPortal>
-          <ModalOverlay
-            className="fixed inset-0 transition-opacity duration-200"
-            style={{
-              backgroundColor: 'rgba(0,0,0,0.5)',
-              opacity: isVisible ? 1 : 0,
-            }}
-          />
-          <ModalContainer className="fixed inset-0 flex items-center justify-center">
-            <ModalContent
-              className="bg-white rounded-lg p-6 transition-all duration-200"
-              style={{
-                opacity: isVisible ? 1 : 0,
-                transform: isVisible ? 'scale(1)' : 'scale(0.95)',
-              }}
-            >
-              <h2>Animated Modal</h2>
+          <ModalOverlay className="modal-overlay" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }} />
+          <ModalContainer>
+            <ModalContent className="modal-content">
+              <ModalTitle>Animated Modal</ModalTitle>
+              <button onClick={() => setOpen(false)}>Close</button>
             </ModalContent>
           </ModalContainer>
         </ModalPortal>
@@ -191,39 +179,48 @@ function AnimatedModal() {
   )
 }`
 
-const typeScriptCode = `import type {
-  ModalConfig,
-  ModalState,
-} from '@oxog/modalkit'
-
-import type {
-  ModalProps,
-  ModalContentProps,
+const typeScriptCode = `import { useState } from 'react'
+import type { ModalConfig, ModalState } from '@oxog/modalkit'
+import {
+  Modal,
+  ModalPortal,
+  ModalContainer,
+  ModalContent,
+  ModalTitle,
+  type ModalProps,
+  type ModalContentProps,
 } from '@oxog/modalkit/react'
 
 // Typing a custom modal component
 interface MyModalProps {
   title: string
   onConfirm: () => void
+  size?: ModalContentProps['size']
+  config?: Omit<ModalProps, 'children'>
 }
 
-function MyModal({ title, onConfirm }: MyModalProps) {
+function MyModal({ title, onConfirm, size = 'md', config }: MyModalProps) {
   const [open, setOpen] = useState(false)
 
   return (
     <>
       <button onClick={() => setOpen(true)}>Open</button>
-      <Modal open={open} onOpenChange={setOpen}>
+      <Modal {...config} open={open} onOpenChange={setOpen}>
         <ModalPortal>
-          <ModalContent>
-            <h2>{title}</h2>
-            <button onClick={onConfirm}>Confirm</button>
-          </ModalContent>
+          <ModalContainer>
+            <ModalContent size={size}>
+              <ModalTitle>{title}</ModalTitle>
+              <button onClick={onConfirm}>Confirm</button>
+            </ModalContent>
+          </ModalContainer>
         </ModalPortal>
       </Modal>
     </>
   )
-}`
+}
+
+const defaults: ModalConfig = { closeOnOverlayClick: false }
+const logState = (state: ModalState) => console.log(state.open, state.animationState)`
 
 export default function ReactGuide() {
   return (
@@ -237,7 +234,7 @@ export default function ReactGuide() {
 
         <h2>Basic Modal</h2>
         <p>
-          Create a modal using compound components. No provider is needed!
+          Create a modal using compound components. No provider is needed.
         </p>
         <CodeBlock code={basicModalCode} language="tsx" filename="MyModal.tsx" />
 
@@ -249,19 +246,24 @@ export default function ReactGuide() {
 
         <h2>useModal Hook</h2>
         <p>
-          For maximum flexibility, use the <code>useModal</code> hook:
+          For full control over the markup, use the <code>useModal</code>{' '}
+          hook. Its props getters return DOM-typed event handlers, so call
+          them with <code>event.nativeEvent</code>:
         </p>
         <CodeBlock code={useModalHookCode} language="tsx" filename="CustomModal.tsx" />
 
         <h2>asChild Pattern</h2>
         <p>
-          Merge props onto child elements instead of wrapping:
+          <code>ModalTrigger</code> and <code>ModalClose</code> render their own{' '}
+          <code>&lt;button&gt;</code>. Use <code>asChild</code> to merge their
+          props onto your element instead of nesting a button in a button:
         </p>
         <CodeBlock code={asChildPatternCode} language="tsx" />
 
         <h2>Animations</h2>
         <p>
-          Add CSS transitions for smooth animations:
+          Set <code>animated</code> and animate the <code>data-state</code>{' '}
+          attribute with CSS keyframes:
         </p>
         <CodeBlock code={animatedModalCode} language="tsx" filename="AnimatedModal.tsx" />
 
@@ -297,6 +299,21 @@ export default function ReactGuide() {
           <li>
             <code>ModalClose</code> - Closes the modal on click
           </li>
+          <li>
+            <code>ModalTrigger</code> - Opens the modal on click
+          </li>
+          <li>
+            <code>ModalHeader</code>, <code>ModalBody</code>,{' '}
+            <code>ModalFooter</code> - Layout wrappers
+          </li>
+          <li>
+            <code>ConfirmDialog</code>, <code>AlertDialog</code>,{' '}
+            <code>PromptDialog</code> - Ready-made dialogs
+          </li>
+          <li>
+            <code>ModalProvider</code> - Optional; only needed for{' '}
+            <code>useModalContext()</code>
+          </li>
         </ul>
 
         <h2>Best Practices</h2>
@@ -311,7 +328,7 @@ export default function ReactGuide() {
             Always include <code>ModalTitle</code> for accessibility
           </li>
           <li>
-            Enable animations for better UX
+            Respect <code>prefers-reduced-motion</code> when enabling animations
           </li>
           <li>
             Use controlled mode when you need external state management

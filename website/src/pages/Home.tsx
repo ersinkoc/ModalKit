@@ -21,8 +21,8 @@ const features = [
   },
   {
     icon: Zap,
-    title: 'Tiny Bundle',
-    description: 'Core ~3KB gzipped. Performance-first design for modern applications.',
+    title: 'Small Bundle',
+    description: '~7 KB min+gzip for the core, ~11.5 KB with the React adapter (1.1.0 build).',
   },
   {
     icon: Shield,
@@ -32,17 +32,17 @@ const features = [
   {
     icon: Layers,
     title: 'Headless UI',
-    description: 'Complete styling freedom with props getters pattern. No CSS included.',
+    description: 'Props getters give you full control over markup and styling. The core ships no CSS.',
   },
   {
     icon: Eye,
     title: 'Accessible',
-    description: 'WAI-ARIA compliant with focus trap, keyboard navigation, and screen reader support.',
+    description: 'Dialog roles, aria-modal, labelled/described-by wiring, focus trap and focus restoration.',
   },
   {
     icon: Keyboard,
     title: 'Keyboard First',
-    description: 'Full keyboard support including Escape to close and Tab navigation.',
+    description: 'Escape closes the top-most modal; Tab and Shift+Tab wrap inside it.',
   },
 ]
 
@@ -83,7 +83,7 @@ export default function Home() {
           <div className="text-center">
             <div className="inline-flex items-center px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-sm mb-6">
               <span className="w-2 h-2 rounded-full bg-green-400 mr-2 animate-pulse" />
-              v1.0.0 Released
+              v1.1.0 Released
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold text-white mb-6 tracking-tight">
@@ -108,7 +108,7 @@ export default function Home() {
                 <ArrowRight className="w-5 h-5" />
               </Link>
               <a
-                href="https://github.com/oxog/modalkit"
+                href="https://github.com/ersinkoc/ModalKit"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-8 py-4 bg-gray-800 hover:bg-gray-700 text-white font-semibold rounded-xl transition-colors border border-gray-700 flex items-center gap-2"
@@ -149,7 +149,7 @@ export default function Home() {
 
             <LiveDemo
               title="Animated Modal"
-              description="Smooth CSS transitions with customizable timing"
+              description="Enter/exit animations with CSS keyframes keyed on data-state"
               code={animatedModalCode}
             >
               <AnimatedModalDemo />
@@ -214,8 +214,8 @@ export default function Home() {
                 Framework Agnostic Core
               </h2>
               <p className="text-xl text-gray-400 mb-6 leading-relaxed">
-                The core library works with any framework or vanilla JavaScript.
-                Use props getters to integrate with your existing UI.
+                The core library has no framework dependency. Use props getters
+                to integrate it with your existing UI.
               </p>
 
               <ul className="space-y-4 mb-8">
@@ -241,7 +241,7 @@ export default function Home() {
                   <div className="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
                     <span className="w-2 h-2 rounded-full bg-purple-400" />
                   </div>
-                  <span className="text-gray-300">Works with Vue, Svelte, Angular, or vanilla JS</span>
+                  <span className="text-gray-300">Usable from vanilla JS or any framework (a React adapter is included)</span>
                 </li>
               </ul>
 
@@ -268,7 +268,7 @@ export default function Home() {
             Explore More Examples
           </h2>
           <p className="text-xl text-gray-400 mb-8">
-            Discover form modals, drawers, image galleries, and more creative uses of ModalKit.
+            Discover form modals, drawers, stacked modals and the built-in dialogs.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link

@@ -7,94 +7,101 @@ const modal = createModal({
   trapFocus: true,
 })
 
-// When the modal opens:
-// 1. Focus moves to the first focusable element in the modal
-// 2. Tab/Shift+Tab cycles through focusable elements
-// 3. Focus cannot leave the modal while it's open
+// When the modal opens (once its content element is registered
+// through getContentProps().ref):
+// 1. Focus moves to initialFocusRef or the first tab stop in the modal
+// 2. Tab/Shift+Tab wrap around inside the modal
+// 3. Focus that lands outside the modal is moved back inside
 
 // When the modal closes:
-// Focus returns to the element that triggered the modal`
+// Focus returns to the element that was focused when it opened`
 
 const initialFocusCode = `import { createModal } from '@oxog/modalkit'
 
 const modal = createModal({
   trapFocus: true,
-  initialFocus: '#email-input', // CSS selector
-  // or
-  initialFocus: document.getElementById('email-input'), // DOM element
+  // An element, or a function that returns one when the modal opens
+  initialFocusRef: () => document.getElementById('email-input'),
 })
 
-// Focus will move to #email-input when modal opens`
+// Focus moves to #email-input when the modal opens`
 
 const returnFocusCode = `import { createModal } from '@oxog/modalkit'
 
 const modal = createModal({
-  trapFocus: true,
-  returnFocus: true, // Default: true
+  restoreFocus: true, // Default: true
 })
 
-// The trigger element is automatically tracked
-const triggerButton = document.getElementById('trigger')
-triggerButton.onclick = () => modal.open()
+// The element focused at open() time is remembered
+const triggerButton = document.getElementById('trigger')!
+triggerButton.addEventListener('click', () => modal.open())
 
-// When modal closes, focus returns to triggerButton
+// When the modal closes, focus returns to triggerButton
 
-// You can also specify a custom return element
+// You can also send focus somewhere else on close
 const modal2 = createModal({
-  returnFocus: '#custom-element',
-})`
+  finalFocusRef: () => document.getElementById('custom-element'),
+})
 
-const focusableElementsCode = `// ModalKit considers these elements as focusable:
-// - <a> with href attribute
-// - <button> not disabled
-// - <input> not disabled
-// - <select> not disabled
-// - <textarea> not disabled
-// - Elements with tabindex >= 0
-// - Elements with contenteditable
+// Or leave focus alone
+const modal3 = createModal({ restoreFocus: false })`
 
-// Elements are skipped if they have:
-// - display: none
-// - visibility: hidden
-// - tabindex="-1"
-// - disabled attribute`
+const focusableElementsCode = `// ModalKit treats these as tab stops:
+// - a[href], area[href]
+// - button, input (not type="hidden"), select, textarea that are not disabled
+// - iframe, embed, object, audio[controls], video[controls]
+// - the first <summary> of a <details>
+// - [contenteditable] (except contenteditable="false")
+// - any element with tabindex >= 0
 
-const reactFocusCode = `import {
+// Elements are skipped if they:
+// - have a negative tabindex
+// - are disabled, directly or through a disabled <fieldset>
+// - are inside an inert or hidden subtree
+// - are not rendered (display: none, visibility: hidden, no layout box)`
+
+const reactFocusCode = `import { useRef } from 'react'
+import {
   Modal,
   ModalTrigger,
+  ModalPortal,
+  ModalOverlay,
+  ModalContainer,
   ModalContent,
+  ModalTitle,
   ModalClose,
 } from '@oxog/modalkit/react'
 
 function FocusExample() {
+  const emailRef = useRef<HTMLInputElement>(null)
+
   return (
     <Modal
-      trapFocus={true}
-      initialFocus="#name-input"
-      returnFocus={true}
+      trapFocus
+      initialFocusRef={() => emailRef.current}
+      restoreFocus
     >
-      <ModalTrigger>
+      <ModalTrigger asChild>
         <button>Open Form</button>
       </ModalTrigger>
-      <ModalContent>
-        <h2>User Details</h2>
-        <form>
-          <div>
-            <label htmlFor="name-input">Name:</label>
-            <input id="name-input" type="text" />
-          </div>
-          <div>
-            <label htmlFor="email-input">Email:</label>
-            <input id="email-input" type="email" />
-          </div>
-          <div>
-            <ModalClose>
-              <button type="button">Cancel</button>
-            </ModalClose>
-            <button type="submit">Submit</button>
-          </div>
-        </form>
-      </ModalContent>
+      <ModalPortal>
+        <ModalOverlay />
+        <ModalContainer>
+          <ModalContent>
+            <ModalTitle>User Details</ModalTitle>
+            <form>
+              <label htmlFor="name-input">Name:</label>
+              <input id="name-input" type="text" />
+              <label htmlFor="email-input">Email:</label>
+              <input id="email-input" type="email" ref={emailRef} />
+              <ModalClose asChild>
+                <button type="button">Cancel</button>
+              </ModalClose>
+              <button type="submit">Submit</button>
+            </form>
+          </ModalContent>
+        </ModalContainer>
+      </ModalPortal>
     </Modal>
   )
 }`
@@ -102,53 +109,64 @@ function FocusExample() {
 const customFocusTrapCode = `import { createFocusTrap } from '@oxog/modalkit'
 
 // Create a focus trap manually
-const container = document.getElementById('modal-content')
-const focusTrap = createFocusTrap(container, {
-  initialFocus: '#first-input',
-  returnFocus: true,
-  escapeDeactivates: true,
+const container = document.getElementById('panel')!
+const focusTrap = createFocusTrap({
+  container,
+  initialFocus: () => container.querySelector('input'),
+  escapeDeactivates: true,        // default: true
+  clickOutsideDeactivates: false, // default: false
+  allowOutsideClick: false,       // default: false (outside clicks are blocked)
+  returnFocusOnDeactivate: true,  // default: true
+  onDeactivate: () => console.log('trap released'),
 })
 
 // Activate the trap
 focusTrap.activate()
 
-// Later, deactivate
-focusTrap.deactivate()
+// Temporarily stop trapping
+focusTrap.pause()
+focusTrap.unpause()
 
-// Get all focusable elements
-const focusableElements = focusTrap.getFocusableElements()`
+// Later, deactivate (focus returns to where it was)
+focusTrap.deactivate()`
 
-const autoFocusCode = `// Auto-focus the first focusable element
+const autoFocusCode = `import { createModal } from '@oxog/modalkit'
+
+// Auto-focus initialFocusRef or the first focusable element
 const modal = createModal({
   trapFocus: true,
   autoFocus: true, // Default: true
 })
 
-// Disable auto-focus
+// Keep the trap, but focus the dialog element itself instead of a control
 const modal2 = createModal({
   trapFocus: true,
   autoFocus: false,
 })`
 
-const accessibilityCode = `// Focus management is critical for accessibility
-// ModalKit automatically:
-
-// 1. Moves focus into modal on open
-// 2. Traps focus within modal
+const accessibilityCode = `// ModalKit automatically:
+// 1. Moves focus into the modal on open
+// 2. Traps focus within the modal
 // 3. Returns focus on close
 // 4. Supports Tab and Shift+Tab navigation
 
-// For screen readers, ensure your modal has:
-<div
-  role="dialog"
-  aria-modal="true"
-  aria-labelledby="modal-title"
-  aria-describedby="modal-desc"
->
-  <h2 id="modal-title">Modal Title</h2>
-  <p id="modal-desc">Modal description</p>
-  {/* focusable content */}
-</div>`
+// For screen readers, give the modal a title and description.
+// getContentProps() wires aria-labelledby / aria-describedby to the
+// ids returned by getTitleProps() / getDescriptionProps():
+function DialogMarkup() {
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+      aria-describedby="modal-desc"
+    >
+      <h2 id="modal-title">Modal Title</h2>
+      <p id="modal-desc">Modal description</p>
+      {/* focusable content */}
+    </div>
+  )
+}`
 
 export default function FocusManagement() {
   return (
@@ -171,14 +189,16 @@ export default function FocusManagement() {
 
         <h2>Initial Focus</h2>
         <p>
-          Control which element receives focus when the modal opens:
+          Control which element receives focus when the modal opens with{' '}
+          <code>initialFocusRef</code>:
         </p>
         <CodeBlock code={initialFocusCode} language="typescript" />
 
         <h2>Return Focus</h2>
         <p>
-          When the modal closes, focus should return to the element that
-          triggered it:
+          When the modal closes, focus returns to the element that was focused
+          when it opened (<code>restoreFocus</code>), or to{' '}
+          <code>finalFocusRef</code>:
         </p>
         <CodeBlock code={returnFocusCode} language="typescript" />
 
@@ -202,7 +222,9 @@ export default function FocusManagement() {
 
         <h2>Auto Focus</h2>
         <p>
-          Control whether the first focusable element receives focus automatically:
+          Control whether a control inside the modal receives focus
+          automatically. With <code>autoFocus: false</code> the trap stays
+          active and focus moves to the dialog element itself:
         </p>
         <CodeBlock code={autoFocusCode} language="typescript" />
 
