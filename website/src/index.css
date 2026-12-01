@@ -178,3 +178,34 @@ pre[class*="language-"] {
 .token.variable {
   color: #fbbf24;
 }
+
+/* Modal animations for the demos: ModalKit only sets data-state
+   (entering / entered / exiting / exited) when `animated` is on. */
+@keyframes mk-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mk-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes mk-scale-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: none; } }
+@keyframes mk-scale-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.95); } }
+@keyframes mk-slide-up-in { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes mk-slide-up-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(40px); } }
+@keyframes mk-slide-down-in { from { opacity: 0; transform: translateY(-40px); } to { opacity: 1; transform: none; } }
+@keyframes mk-slide-down-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-40px); } }
+
+.mk-overlay[data-state="entering"] { animation: mk-fade-in 200ms ease-out; }
+.mk-overlay[data-state="exiting"] { animation: mk-fade-out 200ms ease-in forwards; }
+.mk-fade[data-state="entering"] { animation: mk-fade-in 200ms ease-out; }
+.mk-fade[data-state="exiting"] { animation: mk-fade-out 200ms ease-in forwards; }
+.mk-scale[data-state="entering"] { animation: mk-scale-in 200ms ease-out; }
+.mk-scale[data-state="exiting"] { animation: mk-scale-out 200ms ease-in forwards; }
+.mk-slide-up[data-state="entering"] { animation: mk-slide-up-in 200ms ease-out; }
+.mk-slide-up[data-state="exiting"] { animation: mk-slide-up-out 200ms ease-in forwards; }
+.mk-slide-down[data-state="entering"] { animation: mk-slide-down-in 200ms ease-out; }
+.mk-slide-down[data-state="exiting"] { animation: mk-slide-down-out 200ms ease-in forwards; }
+.mk-overlay[data-state="exited"],
+.mk-fade[data-state="exited"],
+.mk-scale[data-state="exited"],
+.mk-slide-up[data-state="exited"],
+.mk-slide-down[data-state="exited"] { opacity: 0; }
+
+/* The built-in confirm/alert/prompt dialogs draw a white card but do not set
+   a text color; keep their input text readable on this dark page. */
+[data-modalkit-content][role="alertdialog"] { color: #111827; }

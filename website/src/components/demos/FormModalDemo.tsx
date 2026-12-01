@@ -54,7 +54,7 @@ export default function FormModalDemo() {
                   <div
                     className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4"
                     style={{
-                      animation: 'scale-in 0.3s ease-out',
+                      animation: 'mk-scale-in 0.3s ease-out',
                     }}
                   >
                     <Send className="w-8 h-8 text-green-400" />

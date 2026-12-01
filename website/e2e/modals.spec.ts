@@ -73,16 +73,19 @@ test.describe('Home Page Modals', () => {
     await page.locator('text=Built-in Dialogs').first().scrollIntoViewIfNeeded()
     await page.waitForTimeout(500)
 
-    // The dialogs demo uses native browser dialogs (window.confirm, etc.)
-    // Just verify the buttons exist and are clickable
+    // The dialogs demo uses ModalKit's useAlert/useConfirm/usePrompt hooks
     const alertButton = page.locator('button:has-text("Alert")').first()
     await expect(alertButton).toBeVisible()
 
-    // Click alert - this shows a simple notification, not a modal
     await alertButton.click()
 
-    // Should show the result text
-    const result = page.locator('text=Alert shown!')
+    // ModalKit renders a role="alertdialog" with an OK button
+    const dialog = page.locator('[role="alertdialog"]').last()
+    await expect(dialog).toBeVisible({ timeout: 3000 })
+    await dialog.locator('button:has-text("OK")').click()
+
+    // Should show the result text once the dialog resolves
+    const result = page.locator('text=Alert dismissed')
     await expect(result).toBeVisible({ timeout: 3000 })
   })
 

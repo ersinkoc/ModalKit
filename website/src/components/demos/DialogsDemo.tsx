@@ -1,26 +1,42 @@
 import { useState } from 'react'
+import { useAlert, useConfirm, usePrompt } from '@oxog/modalkit/react'
 import { AlertCircle, HelpCircle, MessageSquare } from 'lucide-react'
 
-// Note: The dialogs API requires ModalProvider at the app root
-// For this demo, we'll show a simplified version
+// The built-in dialogs need no provider; they render their own
+// (inline-styled) alertdialog into document.body.
 
 export default function DialogsDemo() {
   const [result, setResult] = useState<string>('')
-  const [showInfo, setShowInfo] = useState(false)
+  const alert = useAlert()
+  const confirm = useConfirm()
+  const prompt = usePrompt()
 
-  const handleAlert = () => {
-    setShowInfo(true)
-    setResult('Alert shown!')
-    setTimeout(() => setShowInfo(false), 2000)
+  const handleAlert = async () => {
+    await alert({
+      title: 'Information',
+      message: 'This is an alert dialog.',
+      variant: 'info',
+    })
+    setResult('Alert dismissed')
   }
 
-  const handleConfirm = () => {
-    const confirmed = window.confirm('Are you sure you want to proceed with this action?')
+  const handleConfirm = async () => {
+    const confirmed = await confirm({
+      title: 'Confirm Action',
+      message: 'Are you sure you want to proceed with this action?',
+      confirmText: 'Yes',
+      cancelText: 'No',
+    })
     setResult(confirmed ? 'Confirmed!' : 'Cancelled')
   }
 
-  const handlePrompt = () => {
-    const name = window.prompt('Please enter your name:', '')
+  const handlePrompt = async () => {
+    const name = await prompt({
+      title: 'Enter Name',
+      message: 'Please enter your name:',
+      placeholder: 'Jane Doe',
+      required: true,
+    })
     setResult(name ? `Hello, ${name}!` : 'No name entered')
   }
 
@@ -50,12 +66,6 @@ export default function DialogsDemo() {
         </button>
       </div>
 
-      {showInfo && (
-        <div className="px-4 py-2 bg-blue-500/20 border border-blue-500/30 rounded-lg text-blue-300 text-sm">
-          This is an alert notification!
-        </div>
-      )}
-
       {result && (
         <div className="px-4 py-2 bg-gray-800 rounded-lg text-gray-300 text-sm">
           Result: <span className="text-white font-medium">{result}</span>
@@ -77,7 +87,7 @@ function DialogsExample() {
     await alert({
       title: 'Information',
       message: 'This is an alert dialog.',
-      variant: 'info' // 'info' | 'success' | 'warning' | 'error'
+      variant: 'info' // 'default' | 'info' | 'success' | 'warning' | 'error'
     })
   }
 
@@ -97,7 +107,7 @@ function DialogsExample() {
     const name = await prompt({
       title: 'Enter Name',
       message: 'Please enter your name:',
-      placeholder: 'John Doe',
+      placeholder: 'Jane Doe',
       required: true
     })
     if (name) {

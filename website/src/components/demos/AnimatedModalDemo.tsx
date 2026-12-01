@@ -26,9 +26,9 @@ export default function AnimatedModalDemo() {
 
       <Modal open={open} onOpenChange={setOpen} animated>
         <ModalPortal>
-          <ModalOverlay className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
+          <ModalOverlay className="mk-overlay fixed inset-0 bg-black/60 backdrop-blur-sm" />
           <ModalContainer className="fixed inset-0 flex items-center justify-center p-4">
-            <ModalContent className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <ModalContent className="mk-scale bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-md p-6">
               <div className="flex items-center justify-between mb-4">
                 <ModalTitle className="text-xl font-semibold text-white">
                   Smooth Animations
@@ -39,7 +39,7 @@ export default function AnimatedModalDemo() {
               </div>
 
               <ModalDescription className="text-gray-400 mb-6">
-                This modal uses smooth CSS transitions for animations.
+                With animated set, ModalKit keeps the modal mounted while it animates out and exposes the phase as data-state for CSS keyframes.
               </ModalDescription>
 
               <div className="flex gap-3 justify-end">
@@ -68,48 +68,38 @@ import {
   ModalTitle,
   ModalClose,
 } from '@oxog/modalkit/react'
-import { motion, AnimatePresence } from 'framer-motion'
+
+/* CSS:
+@keyframes fade-in  { from { opacity: 0 } }
+@keyframes fade-out { to { opacity: 0 } }
+@keyframes scale-in  { from { opacity: 0; transform: scale(0.95) } }
+@keyframes scale-out { to { opacity: 0; transform: scale(0.95) } }
+.overlay[data-state="entering"] { animation: fade-in 200ms ease-out }
+.overlay[data-state="exiting"]  { animation: fade-out 200ms ease-in forwards }
+.dialog[data-state="entering"]  { animation: scale-in 200ms ease-out }
+.dialog[data-state="exiting"]   { animation: scale-out 200ms ease-in forwards }
+.overlay[data-state="exited"], .dialog[data-state="exited"] { opacity: 0 }
+*/
 
 function AnimatedModal() {
   const [open, setOpen] = useState(false)
 
-  // For CSS transitions, you can use the animated prop
-  // and apply transition classes to your components
-
-  // Or use Framer Motion with a wrapper:
   return (
     <>
       <button onClick={() => setOpen(true)}>Open</button>
 
-      <Modal open={open} onOpenChange={setOpen} animated>
-        <AnimatePresence>
-          {open && (
-            <ModalPortal>
-              {/* Wrap in motion.div for animations */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              >
-                <ModalOverlay className="fixed inset-0 bg-black/60" />
-              </motion.div>
-
-              <ModalContainer className="fixed inset-0 flex items-center justify-center">
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                  transition={{ type: 'spring', damping: 25 }}
-                >
-                  <ModalContent className="bg-white rounded-xl p-6">
-                    <ModalTitle>Animated Modal</ModalTitle>
-                    <ModalClose>×</ModalClose>
-                  </ModalContent>
-                </motion.div>
-              </ModalContainer>
-            </ModalPortal>
-          )}
-        </AnimatePresence>
+      {/* animated: data-state goes entering -> entered -> exiting -> exited,
+          and the modal stays mounted for animationDuration while exiting */}
+      <Modal open={open} onOpenChange={setOpen} animated animationDuration={200}>
+        <ModalPortal>
+          <ModalOverlay className="overlay fixed inset-0 bg-black/60" />
+          <ModalContainer className="fixed inset-0 flex items-center justify-center">
+            <ModalContent className="dialog bg-white rounded-xl p-6 max-w-md">
+              <ModalTitle>Animated Modal</ModalTitle>
+              <ModalClose>×</ModalClose>
+            </ModalContent>
+          </ModalContainer>
+        </ModalPortal>
       </Modal>
     </>
   )

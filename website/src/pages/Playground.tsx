@@ -35,19 +35,34 @@ const defaultConfig: PlaygroundConfig = {
   overlayBlur: true,
 }
 
+const animationClass: Record<AnimationType, string> = {
+  none: '',
+  fade: 'mk-fade',
+  scale: 'mk-scale',
+  'slide-up': 'mk-slide-up',
+  'slide-down': 'mk-slide-down',
+}
+
 function generateCode(config: PlaygroundConfig): string {
+  const animated = config.animation !== 'none'
+  const contentClass = `${animated ? `${config.animation} ` : ''}bg-white rounded-xl p-6 max-w-md`
+  const overlayClass = `${animated ? 'fade ' : ''}fixed inset-0 bg-black/60${config.overlayBlur ? ' backdrop-blur-sm' : ''}`
   return `import { useState } from 'react'
 import {
   Modal,
-  ModalPortal,
-  ModalOverlay,
+  ModalPortal,${config.showOverlay ? `
+  ModalOverlay,` : ''}
   ModalContainer,
   ModalContent,
   ModalTitle,
   ModalDescription,
   ModalClose,
 } from '@oxog/modalkit/react'
-
+${animated ? `
+// ${config.animation === 'fade' ? '"fade" is your own CSS class that animates' : `"${config.animation}" and "fade" are your own CSS classes that animate`}
+// [data-state="entering"] and [data-state="exiting"] with @keyframes
+// (see the Animation docs).
+` : ''}
 function MyModal() {
   const [open, setOpen] = useState(false)
 
@@ -60,14 +75,13 @@ function MyModal() {
         onOpenChange={setOpen}
         closeOnEscape={${config.closeOnEscape}}
         closeOnOverlayClick={${config.closeOnOverlayClick}}
-        trapFocus={${config.trapFocus}}
+        trapFocus={${config.trapFocus}}${animated ? `
+        animated` : ''}
       >
-        <ModalPortal>
-          ${config.showOverlay ? `<ModalOverlay
-            className="fixed inset-0${config.overlayBlur ? ' backdrop-blur-sm' : ''}"
-          />` : ''}
+        <ModalPortal>${config.showOverlay ? `
+          <ModalOverlay className="${overlayClass}" />` : ''}
           <ModalContainer className="fixed inset-0 flex ${config.position === 'top' ? 'items-start pt-20' : config.position === 'bottom' ? 'items-end pb-20' : 'items-center'} justify-center">
-            <ModalContent className="bg-white rounded-xl p-6 max-w-md">
+            <ModalContent className="${contentClass}">
               <ModalTitle>Modal Title</ModalTitle>
               <ModalDescription>
                 Your modal content here.
@@ -252,7 +266,9 @@ export default function Playground() {
         </div>
 
         {/* Modal Preview */}
+        {/* `animated` is read when the modal instance is created, so re-create it when it changes */}
         <Modal
+          key={config.animation === 'none' ? 'static' : 'animated'}
           open={open}
           onOpenChange={setOpen}
           closeOnEscape={config.closeOnEscape}
@@ -263,12 +279,12 @@ export default function Playground() {
           <ModalPortal>
             {config.showOverlay && (
               <ModalOverlay
-                className={`fixed inset-0 bg-black/60${config.overlayBlur ? ' backdrop-blur-sm' : ''}`}
+                className={`${config.animation !== 'none' ? 'mk-overlay ' : ''}fixed inset-0 bg-black/60${config.overlayBlur ? ' backdrop-blur-sm' : ''}`}
               />
             )}
 
             <ModalContainer className={`fixed inset-0 flex ${positionClasses[config.position]} justify-center p-4`}>
-              <ModalContent className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-md p-6">
+              <ModalContent className={`${animationClass[config.animation]} bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-md p-6`}>
                 <div className="flex items-center justify-between mb-4">
                   <ModalTitle className="text-xl font-semibold text-white">
                     Preview Modal
