@@ -3,7 +3,14 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 
-const fromRoot = createRequire(`${process.env.PACKAGE_ROOT ?? process.cwd()}/package.json`)
+// happy-dom is a dev dependency of this repo, not of the scratch project the
+// archive is installed into: resolve it from the repo's package.json, which
+// `npm run test:package` exposes as npm_package_json.
+const repoManifest =
+  (process.env.PACKAGE_ROOT && `${process.env.PACKAGE_ROOT}/package.json`) ||
+  process.env.npm_package_json ||
+  `${process.cwd()}/package.json`
+const fromRoot = createRequire(repoManifest)
 const { Window } = await import(pathToFileURL(fromRoot.resolve('happy-dom')).href)
 const win = new Window({ url: 'http://localhost/' })
 for (const key of ['window', 'document', 'navigator', 'HTMLElement', 'Element', 'Node', 'KeyboardEvent', 'MouseEvent', 'FocusEvent', 'Event', 'ShadowRoot']) {
