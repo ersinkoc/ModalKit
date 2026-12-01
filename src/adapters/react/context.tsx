@@ -2,7 +2,8 @@
  * React context for ModalKit
  */
 
-import React, {
+import type React from 'react'
+import {
   createContext,
   useContext,
   useState,

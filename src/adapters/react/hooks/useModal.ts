@@ -107,31 +107,31 @@ export function useModal(config?: ModalConfig): UseModalReturn {
 
   // Props getters: the core handlers receive the DOM event behind a React event
   const getTriggerProps = useCallback((): UseModalTriggerProps => {
-    const props = modalRef.current!.getTriggerProps()
+    const props = modalRef.current.getTriggerProps()
     return { ...props, onClick: (e) => callWithNativeEvent(props.onClick, e) }
   }, [])
   const getOverlayProps = useCallback((): UseModalOverlayProps => {
-    const props = modalRef.current!.getOverlayProps()
+    const props = modalRef.current.getOverlayProps()
     return { ...props, onClick: (e) => callWithNativeEvent(props.onClick, e) }
   }, [])
   const getContainerProps = useCallback((): UseModalContainerProps => {
-    const props = modalRef.current!.getContainerProps()
+    const props = modalRef.current.getContainerProps()
     return { ...props, onClick: (e) => callWithNativeEvent(props.onClick, e) }
   }, [])
   const getContentProps = useCallback((): UseModalContentProps => {
-    const props = modalRef.current!.getContentProps()
+    const props = modalRef.current.getContentProps()
     return { ...props, onKeyDown: (e) => callWithNativeEvent(props.onKeyDown, e) }
   }, [])
   const getTitleProps = useCallback(
-    (id?: string) => modalRef.current!.getTitleProps(id),
+    (id?: string) => modalRef.current.getTitleProps(id),
     []
   )
   const getDescriptionProps = useCallback(
-    (id?: string) => modalRef.current!.getDescriptionProps(id),
+    (id?: string) => modalRef.current.getDescriptionProps(id),
     []
   )
   const getCloseButtonProps = useCallback((): UseModalCloseButtonProps => {
-    const props = modalRef.current!.getCloseButtonProps()
+    const props = modalRef.current.getCloseButtonProps()
     return { ...props, onClick: (e) => callWithNativeEvent(props.onClick, e) }
   }, [])
 

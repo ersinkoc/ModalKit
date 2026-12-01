@@ -222,7 +222,7 @@ describe('React components', () => {
     }
     render(<Host />)
     await flush()
-    const input = screen.getByRole('textbox') as HTMLInputElement
+    const input = screen.getByRole<HTMLInputElement>('textbox')
     expect(input.value).toBe('ab')
 
     const submit = (value: string) => {
@@ -314,7 +314,7 @@ describe('React components', () => {
     }
     render(<Host />)
     await flush()
-    let input = screen.getByRole('textbox') as HTMLInputElement
+    let input = screen.getByRole<HTMLInputElement>('textbox')
     expect(document.activeElement).toBe(input)
     expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5])
 
@@ -323,7 +323,7 @@ describe('React components', () => {
     await flush()
     fireEvent.click(screen.getByText('reopen'))
     await flush()
-    input = screen.getByRole('textbox') as HTMLInputElement
+    input = screen.getByRole<HTMLInputElement>('textbox')
     expect(input.value).toBe('hello')
     expect(document.activeElement).toBe(input)
     expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5])

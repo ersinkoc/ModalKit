@@ -53,7 +53,7 @@ describe('focus-trap', () => {
     it('should focus initial focus from function', () => {
       const trap = createFocusTrap({
         container,
-        initialFocus: () => container.querySelector('#last') as HTMLElement,
+        initialFocus: () => container.querySelector('#last'),
       })
       trap.activate()
       expect(document.activeElement).toBe(container.querySelector('#last'))

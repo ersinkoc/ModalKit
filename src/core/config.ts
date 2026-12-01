@@ -64,5 +64,5 @@ export function getConfigValue<K extends keyof ModalConfig>(
   defaultValue: NonNullable<ModalConfig[K]>
 ): NonNullable<ModalConfig[K]> {
   const value = config[key]
-  return value !== undefined ? (value as NonNullable<ModalConfig[K]>) : defaultValue
+  return value !== undefined ? value : defaultValue
 }

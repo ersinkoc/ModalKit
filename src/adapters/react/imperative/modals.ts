@@ -29,9 +29,9 @@ function confirm(
     return coreConfirm(messageOrOptions)
   }
   if ('buttons' in messageOrOptions && messageOrOptions.buttons) {
-    return coreConfirm(messageOrOptions as ConfirmOptionsAdvanced)
+    return coreConfirm(messageOrOptions)
   }
-  return coreConfirm(messageOrOptions as ConfirmOptions)
+  return coreConfirm(messageOrOptions)
 }
 
 /**

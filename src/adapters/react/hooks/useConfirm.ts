@@ -18,9 +18,9 @@ export function useConfirm() {
         return confirmFn(messageOrOptions)
       }
       if ('buttons' in messageOrOptions && messageOrOptions.buttons) {
-        return confirmFn(messageOrOptions as ConfirmOptionsAdvanced)
+        return confirmFn(messageOrOptions)
       }
-      return confirmFn(messageOrOptions as ConfirmOptions)
+      return confirmFn(messageOrOptions)
     },
     []
   )

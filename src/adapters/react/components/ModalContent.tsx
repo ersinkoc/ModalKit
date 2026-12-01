@@ -2,7 +2,8 @@
  * ModalContent component
  */
 
-import React, {
+import type React from 'react'
+import {
   type ReactNode,
   type ReactElement,
   type CSSProperties,

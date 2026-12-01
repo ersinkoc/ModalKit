@@ -2,7 +2,8 @@
  * ModalTrigger component
  */
 
-import React, { type ReactElement, cloneElement, isValidElement } from 'react'
+import type React from 'react'
+import { type ReactElement, cloneElement, isValidElement } from 'react'
 import { useModalComponentContext } from './Modal'
 import { callWithNativeEvent } from '../events'
 import { mergeAsChildProps } from '../slot'

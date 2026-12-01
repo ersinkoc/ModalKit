@@ -208,7 +208,7 @@ export function createModal(userConfig?: ModalConfig): Modal {
     }
 
     // Add to stack
-    stackInternal.push(modal as ModalInternal)
+    stackInternal.push(modal)
 
     // Lock scroll (only this instance's own lock is released on close)
     if (config.preventScroll && !scrollLocked) {
@@ -248,7 +248,7 @@ export function createModal(userConfig?: ModalConfig): Modal {
     }
 
     // Remove from stack
-    stackInternal.remove(modal as ModalInternal)
+    stackInternal.remove(modal)
 
     // Deactivate focus trap
     teardownFocusTrap()

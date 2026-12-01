@@ -21,7 +21,7 @@ if (hasDom) {
       ...styles,
       overflow: element === document.body ? 'auto' : styles.overflow,
       paddingRight: element === document.body ? '0px' : styles.paddingRight,
-    } as CSSStyleDeclaration
+    }
   }
 }
 
