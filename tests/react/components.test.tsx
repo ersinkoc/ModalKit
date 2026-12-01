@@ -117,7 +117,7 @@ describe('React components', () => {
         <ModalPortal container={host}>
           <ModalOverlay ref={overlayRef}>
             <ModalContainer ref={containerRef}>
-              <ModalContent ref={vi.fn()}>
+              <ModalContent ref={vi.fn<(element: HTMLDivElement | null) => void>()}>
                 <ModalTrigger className="t">trigger</ModalTrigger>
                 <ModalClose className="c">close</ModalClose>
               </ModalContent>

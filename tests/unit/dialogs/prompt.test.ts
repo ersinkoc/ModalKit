@@ -345,6 +345,25 @@ describe('prompt dialog', () => {
   })
 
   describe('close behavior', () => {
+    it('should resolve once when buttons are clicked again after submitting', async () => {
+      const promise = prompt('Enter name:')
+
+      await new Promise((r) => setTimeout(r, 0))
+
+      const input = document.querySelector('input') as HTMLInputElement
+      input.value = 'John'
+      const buttons = Array.from(document.querySelectorAll('button'))
+      const okBtn = buttons.find((b) => b.textContent?.includes('OK'))!
+      const cancelBtn = buttons.find((b) => b.textContent?.includes('Cancel'))!
+
+      okBtn.click()
+      input.value = 'Jane'
+      okBtn.click()
+      cancelBtn.click()
+
+      expect(await promise).toBe('John')
+    })
+
     it('should return null on escape', async () => {
       const promise = prompt('Enter name:')
 

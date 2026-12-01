@@ -129,5 +129,22 @@ describe('portal', () => {
       const container = document.getElementById('modalkit-portal-root')
       expect(container).toBeNull()
     })
+
+    it('should remove a page-provided default container only when it is empty', () => {
+      // A root declared in the page markup has no data-modalkit-portal attribute
+      const root = document.createElement('div')
+      root.id = 'modalkit-portal-root'
+      document.body.appendChild(root)
+      expect(getPortalContainer()).toBe(root)
+
+      const child = document.createElement('p')
+      root.appendChild(child)
+      cleanupPortals()
+      expect(document.getElementById('modalkit-portal-root')).toBe(root)
+
+      child.remove()
+      cleanupPortals()
+      expect(document.getElementById('modalkit-portal-root')).toBeNull()
+    })
   })
 })
