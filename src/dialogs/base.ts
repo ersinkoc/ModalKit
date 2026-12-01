@@ -38,6 +38,11 @@ export function createDialogElements(modal: ReturnType<typeof createModal>): {
   Object.assign(overlay.style, overlayProps.style)
   overlay.style.backgroundColor = 'rgba(0, 0, 0, 0.5)'
   overlayProps.ref(overlay)
+  // Clicks on the overlay or the container (they bubble here) close the dialog
+  // when closeOnOverlayClick is set; clicks inside the content are ignored.
+  overlay.addEventListener('click', (e) => {
+    overlayProps.onClick(e)
+  })
 
   const container = document.createElement('div')
   const containerProps = modal.getContainerProps()
@@ -50,16 +55,14 @@ export function createDialogElements(modal: ReturnType<typeof createModal>): {
   const contentProps = modal.getContentProps()
   content.setAttribute('role', contentProps.role)
   content.setAttribute('aria-modal', 'true')
-  if (contentProps['aria-labelledby']) {
-    content.setAttribute('aria-labelledby', contentProps['aria-labelledby'])
-  }
-  if (contentProps['aria-describedby']) {
-    content.setAttribute('aria-describedby', contentProps['aria-describedby'])
-  }
+  // aria-labelledby / aria-describedby are set by linkDialogAria() once the
+  // title and message elements exist
   content.setAttribute('data-modalkit-content', '')
   content.setAttribute('data-state', contentProps['data-state'])
   content.setAttribute('tabindex', '-1')
   content.style.backgroundColor = 'white'
+  // Explicit text colour: the dialog must stay readable on dark pages
+  content.style.color = '#111827'
   content.style.borderRadius = '8px'
   content.style.padding = '24px'
   content.style.maxWidth = '400px'
@@ -78,6 +81,17 @@ export function createDialogElements(modal: ReturnType<typeof createModal>): {
   portal.appendChild(overlay)
 
   return { portal, overlay, container, content }
+}
+
+/**
+ * Point aria-labelledby / aria-describedby at the title and message elements
+ * rendered inside the dialog (omitted when the dialog has none)
+ */
+export function linkDialogAria(content: HTMLElement): void {
+  const title = content.querySelector<HTMLElement>('[data-modalkit-title]')
+  const description = content.querySelector<HTMLElement>('[data-modalkit-description]')
+  if (title) content.setAttribute('aria-labelledby', title.id)
+  if (description) content.setAttribute('aria-describedby', description.id)
 }
 
 /**

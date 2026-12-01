@@ -97,25 +97,19 @@ function CustomModal() {
     onClose: () => console.log('Closed'),
   })
 
-  // The getters' event handlers take DOM events: pass e.nativeEvent
-  const { onClick: onOverlayClick, ...overlay } = modal.getOverlayProps()
-  const { onClick: onContainerClick, ...container } = modal.getContainerProps()
-  const { onKeyDown, ...content } = modal.getContentProps()
-
+  // The getters spread straight onto elements (handlers accept React events)
   return (
     <>
-      <button type="button" aria-haspopup="dialog" aria-expanded={modal.isOpen} onClick={modal.open}>
-        Open
-      </button>
+      <button {...modal.getTriggerProps()}>Open</button>
 
       {modal.isOpen && (
         <>
-          <div {...overlay} className="overlay" onClick={(e) => onOverlayClick(e.nativeEvent)} />
-          <div {...container} onClick={(e) => onContainerClick(e.nativeEvent)}>
-            <div {...content} className="content" onKeyDown={(e) => onKeyDown(e.nativeEvent)}>
+          <div {...modal.getOverlayProps()} className="overlay" />
+          <div {...modal.getContainerProps()}>
+            <div {...modal.getContentProps()} className="content">
               <h2 {...modal.getTitleProps()}>Title</h2>
               <p {...modal.getDescriptionProps()}>Description</p>
-              <button type="button" onClick={modal.close}>Close</button>
+              <button {...modal.getCloseButtonProps()}>Close</button>
             </div>
           </div>
         </>
@@ -247,8 +241,9 @@ export default function ReactGuide() {
         <h2>useModal Hook</h2>
         <p>
           For full control over the markup, use the <code>useModal</code>{' '}
-          hook. Its props getters return DOM-typed event handlers, so call
-          them with <code>event.nativeEvent</code>:
+          hook. Its props getters spread straight onto React elements: their
+          handlers accept React events (and DOM events) and pass the DOM event
+          to callbacks such as <code>onOverlayClick</code>:
         </p>
         <CodeBlock code={useModalHookCode} language="tsx" filename="CustomModal.tsx" />
 

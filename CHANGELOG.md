@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-01
+
+### Fixed
+
+- `<ModalContent>` ignored a custom `id` on `<ModalTitle>` / `<ModalDescription>`
+  and always pointed `aria-labelledby` / `aria-describedby` at generated ids,
+  even when no title or description was rendered. It now references the
+  elements that are actually rendered and omits the attribute when there is
+  none (`ariaLabelledBy` / `ariaDescribedBy` / `aria-label` still win). The
+  built-in `confirm` / `alert` / `prompt` dialogs and `ModalProvider`-managed
+  modals no longer reference a title or message they did not render, and
+  `getContentProps()` references the custom ids passed to
+  `getTitleProps(id)` / `getDescriptionProps(id)`.
+- `confirm({ closeOnOverlayClick: true })` did nothing: the built-in dialogs
+  had no overlay click handler. An overlay click now settles the dialog as
+  cancelled (`false`). `alert()` and `prompt()` accept the same option
+  (resolving `undefined` / `null`); it stays off by default.
+- `<button {...modal.getTriggerProps()}>` (and the other getters returned by
+  `useModal`) failed to type-check because the handlers were typed with DOM
+  events. The `useModal` getters now accept React events as well as DOM
+  events, and callbacks such as `onOverlayClick` / `onEscapeKeyDown` receive the
+  DOM event (also from the `Modal*` components, which passed React's event).
+- `animated` was only read when the modal was created: `setConfig({ animated:
+  true })` left the modal without animation states and switching it off left
+  the modal mounted after close; toggling `<Modal animated>` after mount broke
+  the same way. `animated`, `animationDuration` and the animation callbacks are
+  now read at each open/close.
+- The built-in dialogs set no text colour, so the prompt input text was
+  unreadable on dark pages. The dialog and its input now set explicit colours.
+- `<ModalClose>` always set `aria-label="Close"`, overriding visible text such
+  as "Cancel" (and an `aria-label` on an `asChild` child). It now only labels
+  buttons without text of their own.
+- README: the `<ModalTrigger>` example wrapped a `<button>` without `asChild`,
+  which renders a button inside a button.
+
 ## [1.1.0] - 2026-11-30
 
 ### Fixed

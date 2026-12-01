@@ -205,7 +205,3 @@ pre[class*="language-"] {
 .mk-scale[data-state="exited"],
 .mk-slide-up[data-state="exited"],
 .mk-slide-down[data-state="exited"] { opacity: 0; }
-
-/* The built-in confirm/alert/prompt dialogs draw a white card but do not set
-   a text color; keep their input text readable on this dark page. */
-[data-modalkit-content][role="alertdialog"] { color: #111827; }

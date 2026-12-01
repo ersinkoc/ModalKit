@@ -22,7 +22,7 @@ const features = [
   {
     icon: Zap,
     title: 'Small Bundle',
-    description: '~7 KB min+gzip for the core, ~11.5 KB with the React adapter (1.1.0 build).',
+    description: '~7 KB min+gzip for the core, ~11 KB with the React adapter (1.1.1 build).',
   },
   {
     icon: Shield,
@@ -83,7 +83,7 @@ export default function Home() {
           <div className="text-center">
             <div className="inline-flex items-center px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-sm mb-6">
               <span className="w-2 h-2 rounded-full bg-green-400 mr-2 animate-pulse" />
-              v1.1.0 Released
+              v1.1.1 Released
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold text-white mb-6 tracking-tight">

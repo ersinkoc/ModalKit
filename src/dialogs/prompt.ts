@@ -9,6 +9,7 @@ import {
   createTitleElement,
   createMessageElement,
   createButtonContainer,
+  linkDialogAria,
   styleButton,
 } from './base'
 
@@ -26,6 +27,7 @@ const DEFAULT_OPTIONS: Required<
   required: false,
   minLength: 0,
   maxLength: Infinity,
+  closeOnOverlayClick: false,
 }
 
 /**
@@ -55,6 +57,7 @@ export function prompt(
       required = DEFAULT_OPTIONS.required,
       minLength = DEFAULT_OPTIONS.minLength,
       maxLength = DEFAULT_OPTIONS.maxLength,
+      closeOnOverlayClick = DEFAULT_OPTIONS.closeOnOverlayClick,
     } = options
 
     // Track if resolved
@@ -62,7 +65,7 @@ export function prompt(
 
     // Create modal
     const modal = createDialogModal({
-      closeOnOverlayClick: false,
+      closeOnOverlayClick,
       closeOnEscape: true,
       onClose: () => {
         if (!resolved) {
@@ -106,6 +109,8 @@ export function prompt(
     input.style.fontSize = '14px'
     input.style.outline = 'none'
     input.style.boxSizing = 'border-box'
+    input.style.color = '#111827'
+    input.style.backgroundColor = 'white'
 
     input.addEventListener('focus', () => {
       input.style.borderColor = '#3b82f6'
@@ -225,6 +230,7 @@ export function prompt(
     buttonContainer.appendChild(cancelButton)
     buttonContainer.appendChild(confirmButton)
     content.appendChild(buttonContainer)
+    linkDialogAria(content)
 
     // Cleanup function
     function cleanup(): void {

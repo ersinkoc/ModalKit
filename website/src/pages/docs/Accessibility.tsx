@@ -308,13 +308,14 @@ export default function Accessibility() {
         <ul>
           <li>
             <strong>Missing title:</strong> Always include a visible title
-            with <code>aria-labelledby</code>. Note that the default{' '}
-            <code>aria-labelledby</code>/<code>aria-describedby</code> point at
-            the generated ids even when no title or description is rendered, and
-            a custom <code>id</code> on <code>ModalTitle</code> or{' '}
-            <code>ModalDescription</code> is not picked up by{' '}
-            <code>ModalContent</code> - pass <code>ariaLabelledBy</code>/
-            <code>ariaDescribedBy</code> to <code>Modal</code> in that case.
+            with <code>aria-labelledby</code>. <code>ModalContent</code>{' '}
+            references the <code>ModalTitle</code>/<code>ModalDescription</code>{' '}
+            that are rendered (custom <code>id</code>s included) and omits the
+            attribute when there is none. With the core props getters,{' '}
+            <code>getContentProps()</code> references the ids returned by{' '}
+            <code>getTitleProps()</code>/<code>getDescriptionProps()</code>:
+            render those elements or pass <code>ariaLabelledBy</code>/
+            <code>ariaDescribedBy</code>.
           </li>
           <li>
             <strong>Removing focus outlines:</strong> Never remove focus

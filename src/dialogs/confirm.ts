@@ -9,6 +9,7 @@ import {
   createTitleElement,
   createMessageElement,
   createButtonContainer,
+  linkDialogAria,
   styleButton,
 } from './base'
 
@@ -111,6 +112,7 @@ export function confirm(
     })
 
     content.appendChild(buttonContainer)
+    linkDialogAria(content)
 
     // Cleanup function
     function cleanup(): void {

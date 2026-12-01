@@ -4,11 +4,14 @@
 
 import React, {
   type ReactElement,
+  type ReactNode,
   type CSSProperties,
+  Children,
   cloneElement,
   isValidElement,
 } from 'react'
 import { useModalComponentContext } from './Modal'
+import { callWithNativeEvent } from '../events'
 
 /**
  * ModalClose props
@@ -27,7 +30,23 @@ export interface ModalCloseProps {
 }
 
 /**
- * Modal close button component
+ * Whether a React node renders text of its own (looks into elements' children,
+ * not into what components render)
+ */
+function hasText(node: ReactNode): boolean {
+  return Children.toArray(node).some((child) => {
+    if (typeof child === 'string' || typeof child === 'number') {
+      return String(child).trim() !== ''
+    }
+    return isValidElement(child) && hasText((child.props as { children?: ReactNode }).children)
+  })
+}
+
+/**
+ * Modal close button component.
+ *
+ * aria-label="Close" is only added when the button has no text of its own
+ * (an icon button); a visible label such as "Cancel" stays the accessible name.
  */
 export function ModalClose({
   asChild = false,
@@ -40,13 +59,19 @@ export function ModalClose({
   const closeProps = modal.getCloseButtonProps()
 
   const handleClick = (e: React.MouseEvent) => {
-    closeProps.onClick(e as unknown as MouseEvent)
+    callWithNativeEvent(closeProps.onClick, e)
   }
 
+  const { 'aria-label': defaultLabel, ...buttonProps } = closeProps
+
   if (asChild && isValidElement(children)) {
+    const childProps = children.props as Record<string, unknown>
     return cloneElement(children as ReactElement<Record<string, unknown>>, {
-      ...closeProps,
-      'aria-label': ariaLabel ?? closeProps['aria-label'],
+      ...buttonProps,
+      'aria-label':
+        ariaLabel ??
+        (childProps['aria-label'] as string | undefined) ??
+        (hasText(childProps.children as ReactNode) ? undefined : defaultLabel),
       onClick: handleClick,
       className: className
         ? `${(children.props as Record<string, unknown>).className || ''} ${className}`.trim()
@@ -56,8 +81,8 @@ export function ModalClose({
 
   return (
     <button
-      type={closeProps.type}
-      aria-label={ariaLabel ?? closeProps['aria-label']}
+      type={buttonProps.type}
+      aria-label={ariaLabel ?? (hasText(children) ? undefined : defaultLabel)}
       data-modalkit-close=""
       onClick={handleClick}
       className={className}

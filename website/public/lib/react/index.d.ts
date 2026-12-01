@@ -1,6 +1,6 @@
 import React, { ReactNode, ReactElement, CSSProperties } from 'react';
-import { a as Modal$1, M as ModalConfig, g as AnimationState, m as TriggerProps, O as OverlayProps, j as ContainerProps, k as ContentProps, T as TitleProps, D as DescriptionProps, l as CloseButtonProps, C as ConfirmOptions, e as ConfirmOptionsAdvanced, A as AlertOptions, P as PromptOptions, h as ModalState } from '../types-BWpkNYoJ.js';
-export { f as AnimationType, o as ConfirmButton } from '../types-BWpkNYoJ.js';
+import { a as Modal$1, M as ModalConfig, g as AnimationState, m as TriggerProps, O as OverlayProps, j as ContainerProps, k as ContentProps, T as TitleProps, D as DescriptionProps, l as CloseButtonProps, C as ConfirmOptions, e as ConfirmOptionsAdvanced, A as AlertOptions, P as PromptOptions, h as ModalState } from '../types-BHvx7SJl.js';
+export { f as AnimationType, o as ConfirmButton } from '../types-BHvx7SJl.js';
 
 /**
  * React context for ModalKit
@@ -62,6 +62,30 @@ declare function ModalProvider({ children }: ModalProviderProps): React.ReactEle
  * useModal hook for React
  */
 
+/** A React mouse event or a DOM MouseEvent */
+type ModalMouseEvent = React.MouseEvent<Element> | MouseEvent;
+/** A React keyboard event or a DOM KeyboardEvent */
+type ModalKeyboardEvent = React.KeyboardEvent<Element> | KeyboardEvent;
+/** getTriggerProps() from useModal: spreads onto a React element */
+interface UseModalTriggerProps extends Omit<TriggerProps, 'onClick'> {
+    onClick: (event: ModalMouseEvent) => void;
+}
+/** getOverlayProps() from useModal: spreads onto a React element */
+interface UseModalOverlayProps extends Omit<OverlayProps, 'onClick'> {
+    onClick: (event: ModalMouseEvent) => void;
+}
+/** getContainerProps() from useModal: spreads onto a React element */
+interface UseModalContainerProps extends Omit<ContainerProps, 'onClick'> {
+    onClick: (event: ModalMouseEvent) => void;
+}
+/** getContentProps() from useModal: spreads onto a React element */
+interface UseModalContentProps extends Omit<ContentProps, 'onKeyDown'> {
+    onKeyDown: (event: ModalKeyboardEvent) => void;
+}
+/** getCloseButtonProps() from useModal: spreads onto a React element */
+interface UseModalCloseButtonProps extends Omit<CloseButtonProps, 'onClick'> {
+    onClick: (event: ModalMouseEvent) => void;
+}
 /**
  * Return type for useModal hook
  */
@@ -75,13 +99,13 @@ interface UseModalReturn {
     toggle: () => void;
     focusFirst: () => void;
     focusLast: () => void;
-    getTriggerProps: () => TriggerProps;
-    getOverlayProps: () => OverlayProps;
-    getContainerProps: () => ContainerProps;
-    getContentProps: () => ContentProps;
+    getTriggerProps: () => UseModalTriggerProps;
+    getOverlayProps: () => UseModalOverlayProps;
+    getContainerProps: () => UseModalContainerProps;
+    getContentProps: () => UseModalContentProps;
     getTitleProps: (id?: string) => TitleProps;
     getDescriptionProps: (id?: string) => DescriptionProps;
-    getCloseButtonProps: () => CloseButtonProps;
+    getCloseButtonProps: () => UseModalCloseButtonProps;
     modal: Modal$1;
 }
 /**
@@ -126,6 +150,12 @@ declare function usePrompt(): (messageOrOptions: string | PromptOptions) => Prom
 interface ModalContextValue {
     modal: Modal$1;
     state: ModalState;
+    /** id of the rendered ModalTitle (null when none is rendered) */
+    titleId?: string | null;
+    /** id of the rendered ModalDescription (null when none is rendered) */
+    descriptionId?: string | null;
+    /** @internal ModalTitle / ModalDescription register their ids here */
+    registerLabel?: (kind: 'title' | 'description', id: string) => () => void;
 }
 /**
  * Hook to access modal context within compound components
@@ -387,7 +417,10 @@ interface ModalCloseProps {
     style?: CSSProperties;
 }
 /**
- * Modal close button component
+ * Modal close button component.
+ *
+ * aria-label="Close" is only added when the button has no text of its own
+ * (an icon button); a visible label such as "Cancel" stays the accessible name.
  */
 declare function ModalClose({ asChild, 'aria-label': ariaLabel, children, className, style, }: ModalCloseProps): ReactElement;
 
@@ -551,4 +584,4 @@ declare const modals: {
     prompt: typeof prompt;
 };
 
-export { AlertDialog, type AlertDialogProps, type AlertDialogVariant, AlertOptions, AnimationState, ConfirmDialog, type ConfirmDialogProps, type ConfirmDialogVariant, ConfirmOptions, ConfirmOptionsAdvanced, Modal, ModalBody, type ModalBodyProps, ModalClose, type ModalCloseProps, ModalConfig, ModalContainer, type ModalContainerProps, ModalContent, type ModalContentProps, type ModalContextValue$1 as ModalContextValue, ModalDescription, type ModalDescriptionProps, ModalFooter, type ModalFooterProps, ModalHeader, type ModalHeaderProps, ModalOverlay, type ModalOverlayProps, ModalPortal, type ModalPortalProps, type ModalPosition, type ModalProps, ModalProvider, type ModalProviderProps, type ModalSize, ModalState, ModalTitle, type ModalTitleProps, ModalTrigger, type ModalTriggerProps, PromptDialog, type PromptDialogProps, PromptOptions, type UseModalReturn, modals, useAlert, useConfirm, useModal, useModalComponentContext, useModalContext, usePrompt };
+export { AlertDialog, type AlertDialogProps, type AlertDialogVariant, AlertOptions, AnimationState, ConfirmDialog, type ConfirmDialogProps, type ConfirmDialogVariant, ConfirmOptions, ConfirmOptionsAdvanced, Modal, ModalBody, type ModalBodyProps, ModalClose, type ModalCloseProps, ModalConfig, ModalContainer, type ModalContainerProps, ModalContent, type ModalContentProps, type ModalContextValue$1 as ModalContextValue, ModalDescription, type ModalDescriptionProps, ModalFooter, type ModalFooterProps, ModalHeader, type ModalHeaderProps, type ModalKeyboardEvent, type ModalMouseEvent, ModalOverlay, type ModalOverlayProps, ModalPortal, type ModalPortalProps, type ModalPosition, type ModalProps, ModalProvider, type ModalProviderProps, type ModalSize, ModalState, ModalTitle, type ModalTitleProps, ModalTrigger, type ModalTriggerProps, PromptDialog, type PromptDialogProps, PromptOptions, type UseModalCloseButtonProps, type UseModalContainerProps, type UseModalContentProps, type UseModalOverlayProps, type UseModalReturn, type UseModalTriggerProps, modals, useAlert, useConfirm, useModal, useModalComponentContext, useModalContext, usePrompt };

@@ -12,6 +12,7 @@ import React, {
 } from 'react'
 import { createModal } from '../../core/modal'
 import { useDeferredUnmount } from './internal'
+import { callWithNativeEvent } from './events'
 import type { ModalConfig, Modal } from '../../types'
 
 /**
@@ -201,25 +202,30 @@ export function ModalProvider({ children }: ModalProviderProps): React.ReactElem
             ...overlayProps.style,
             backgroundColor: 'rgba(0, 0, 0, 0.5)',
           }}
-          onClick={overlayProps.onClick as unknown as React.MouseEventHandler}
+          onClick={(e) => callWithNativeEvent(overlayProps.onClick, e)}
         >
           <div
             ref={containerProps.ref}
             data-modalkit-container=""
             data-state={containerProps['data-state']}
             style={containerProps.style}
-            onClick={containerProps.onClick as unknown as React.MouseEventHandler}
+            onClick={(e) => callWithNativeEvent(containerProps.onClick, e)}
           >
             <div
               ref={contentProps.ref}
               role={contentProps.role}
               aria-modal={contentProps['aria-modal']}
-              aria-labelledby={contentProps['aria-labelledby']}
-              aria-describedby={contentProps['aria-describedby']}
+              aria-label={contentProps['aria-label']}
+              aria-labelledby={
+                title || modal.getConfig().ariaLabelledBy
+                  ? contentProps['aria-labelledby']
+                  : undefined
+              }
+              aria-describedby={modal.getConfig().ariaDescribedBy}
               data-modalkit-content=""
               data-state={contentProps['data-state']}
               tabIndex={contentProps.tabIndex}
-              onKeyDown={contentProps.onKeyDown as unknown as React.KeyboardEventHandler}
+              onKeyDown={(e) => callWithNativeEvent(contentProps.onKeyDown, e)}
               style={{
                 backgroundColor: 'white',
                 borderRadius: '8px',

@@ -193,8 +193,8 @@ export default function GettingStarted() {
             <strong>Type Safe:</strong> Written in strict TypeScript
           </li>
           <li>
-            <strong>Small:</strong> ~7 KB min+gzip for the core, ~11.5 KB
-            together with the React adapter (measured on the 1.1.0 build)
+            <strong>Small:</strong> ~7 KB min+gzip for the core, ~11 KB
+            together with the React adapter (measured on the 1.1.1 build)
           </li>
           <li>
             <strong>Flexible:</strong> Framework-agnostic core usable from

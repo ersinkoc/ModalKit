@@ -266,9 +266,7 @@ export default function Playground() {
         </div>
 
         {/* Modal Preview */}
-        {/* `animated` is read when the modal instance is created, so re-create it when it changes */}
         <Modal
-          key={config.animation === 'none' ? 'static' : 'animated'}
           open={open}
           onOpenChange={setOpen}
           closeOnEscape={config.closeOnEscape}

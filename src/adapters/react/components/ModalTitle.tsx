@@ -4,6 +4,7 @@
 
 import { type ReactNode, type ReactElement, type CSSProperties } from 'react'
 import { useModalComponentContext } from './Modal'
+import { useIsomorphicLayoutEffect } from '../internal'
 
 /**
  * ModalTitle props
@@ -28,8 +29,14 @@ export function ModalTitle({
   className,
   style,
 }: ModalTitleProps): ReactElement {
-  const { modal } = useModalComponentContext()
+  const { modal, registerLabel } = useModalComponentContext()
   const titleProps = modal.getTitleProps(id)
+
+  // ModalContent's aria-labelledby points at this element
+  useIsomorphicLayoutEffect(
+    () => registerLabel?.('title', titleProps.id),
+    [registerLabel, titleProps.id]
+  )
 
   return (
     <h2

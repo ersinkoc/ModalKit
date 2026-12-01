@@ -171,19 +171,13 @@ function UseModalExample() {
     onClose: () => console.log('Closed!'),
   })
 
-  // The getters' handlers take DOM events, so pass React's nativeEvent
-  const { onClick: onContainerClick, ...container } = modal.getContainerProps()
-  const { onKeyDown, ...content } = modal.getContentProps()
-
   return (
     <>
-      <button type="button" aria-haspopup="dialog" aria-expanded={modal.isOpen} onClick={modal.open}>
-        Open
-      </button>
+      <button {...modal.getTriggerProps()}>Open</button>
 
       {modal.isOpen && (
-        <div {...container} onClick={(e) => onContainerClick(e.nativeEvent)}>
-          <div {...content} className="content" onKeyDown={(e) => onKeyDown(e.nativeEvent)}>
+        <div {...modal.getContainerProps()}>
+          <div {...modal.getContentProps()} className="content">
             <h2 {...modal.getTitleProps()}>Title</h2>
             <p {...modal.getDescriptionProps()}>Description</p>
             <button type="button" onClick={modal.close}>Close</button>

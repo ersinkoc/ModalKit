@@ -4,6 +4,7 @@
 
 import { type ReactNode, type ReactElement, type CSSProperties } from 'react'
 import { useModalComponentContext } from './Modal'
+import { useIsomorphicLayoutEffect } from '../internal'
 
 /**
  * ModalDescription props
@@ -28,8 +29,14 @@ export function ModalDescription({
   className,
   style,
 }: ModalDescriptionProps): ReactElement {
-  const { modal } = useModalComponentContext()
+  const { modal, registerLabel } = useModalComponentContext()
   const descProps = modal.getDescriptionProps(id)
+
+  // ModalContent's aria-describedby points at this element
+  useIsomorphicLayoutEffect(
+    () => registerLabel?.('description', descProps.id),
+    [registerLabel, descProps.id]
+  )
 
   return (
     <p

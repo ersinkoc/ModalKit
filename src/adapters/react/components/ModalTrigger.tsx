@@ -4,6 +4,7 @@
 
 import React, { type ReactElement, cloneElement, isValidElement } from 'react'
 import { useModalComponentContext } from './Modal'
+import { callWithNativeEvent } from '../events'
 
 /**
  * ModalTrigger props
@@ -29,7 +30,7 @@ export function ModalTrigger({
   const triggerProps = modal.getTriggerProps()
 
   const handleClick = (e: React.MouseEvent) => {
-    triggerProps.onClick(e as unknown as MouseEvent)
+    callWithNativeEvent(triggerProps.onClick, e)
   }
 
   if (asChild && isValidElement(children)) {

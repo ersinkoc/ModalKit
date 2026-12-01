@@ -154,7 +154,8 @@ interface CloseButtonProps {
   onClick: (e: MouseEvent) => void
 }
 
-// Handlers take DOM events. In React, call them with event.nativeEvent.`
+// Handlers take DOM events. useModal() (React) returns the same getters with
+// handlers that also accept React events, so they spread onto JSX elements.`
 
 const dialogFunctionsCode = `import { confirm, alert, prompt } from '@oxog/modalkit'
 import type { ConfirmOptions, AlertOptions, PromptOptions } from '@oxog/modalkit'
@@ -168,6 +169,7 @@ const confirmOptions: ConfirmOptions = {
   cancelText: 'Keep',    // default: 'Cancel'
   variant: 'danger',     // 'default' | 'danger' | 'warning'
   closeOnEscape: true,   // default: true
+  closeOnOverlayClick: false, // default: false (true: overlay click resolves false)
 }
 const ok: boolean = await confirm(confirmOptions)
 
@@ -177,6 +179,7 @@ const alertOptions: AlertOptions = {
   message: 'Your changes were saved.',
   confirmText: 'OK',     // default: 'OK'
   variant: 'success',    // 'default' | 'success' | 'warning' | 'error' | 'info'
+  closeOnOverlayClick: false, // default: false
 }
 await alert(alertOptions)
 
@@ -193,6 +196,7 @@ const promptOptions: PromptOptions = {
   validate: (value) => value.trim() !== '' || 'Name cannot be blank',
   confirmText: 'OK',     // default: 'OK'
   cancelText: 'Cancel',  // default: 'Cancel'
+  closeOnOverlayClick: false, // default: false (true: overlay click resolves null)
 }
 const name: string | null = await prompt(promptOptions)`
 
@@ -254,7 +258,7 @@ function Example() {
               <ModalDescription>Description</ModalDescription>
             </ModalBody>
             <ModalFooter>
-              {/* ModalClose: asChild?, aria-label? (default 'Close') */}
+              {/* ModalClose: asChild?, aria-label? ('Close' only when it has no text) */}
               <ModalClose asChild>
                 <button className="btn">Done</button>
               </ModalClose>

@@ -10,7 +10,16 @@ export type { ModalProviderProps, ModalContextValue } from './context'
 
 // Hooks
 export { useModal } from './hooks/useModal'
-export type { UseModalReturn } from './hooks/useModal'
+export type {
+  UseModalReturn,
+  UseModalTriggerProps,
+  UseModalOverlayProps,
+  UseModalContainerProps,
+  UseModalContentProps,
+  UseModalCloseButtonProps,
+  ModalMouseEvent,
+  ModalKeyboardEvent,
+} from './hooks/useModal'
 export { useConfirm } from './hooks/useConfirm'
 export { useAlert } from './hooks/useAlert'
 export { usePrompt } from './hooks/usePrompt'

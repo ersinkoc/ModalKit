@@ -9,6 +9,7 @@ import React, {
   forwardRef,
 } from 'react'
 import { useModalComponentContext } from './Modal'
+import { callWithNativeEvent } from '../events'
 
 /**
  * ModalOverlay props
@@ -31,7 +32,7 @@ export const ModalOverlay = forwardRef<HTMLDivElement, ModalOverlayProps>(
     const overlayProps = modal.getOverlayProps()
 
     const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
-      overlayProps.onClick(e as unknown as MouseEvent)
+      callWithNativeEvent(overlayProps.onClick, e)
     }
 
     return (

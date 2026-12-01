@@ -9,6 +9,7 @@ import React, {
   forwardRef,
 } from 'react'
 import { useModalComponentContext } from './Modal'
+import { callWithNativeEvent } from '../events'
 
 /**
  * Size options
@@ -52,11 +53,17 @@ export const ModalContent = forwardRef<HTMLDivElement, ModalContentProps>(
     { size = 'md', role, 'aria-label': ariaLabel, children, className, style },
     forwardedRef
   ): ReactElement {
-    const { modal } = useModalComponentContext()
+    const { modal, titleId, descriptionId } = useModalComponentContext()
     const contentProps = modal.getContentProps()
+    const config = modal.getConfig()
+    const label = ariaLabel ?? contentProps['aria-label']
+    // Explicit ariaLabelledBy/ariaDescribedBy win; otherwise reference the
+    // ModalTitle/ModalDescription that are rendered (omitted when absent)
+    const labelledBy = label ? undefined : (config.ariaLabelledBy || titleId || undefined)
+    const describedBy = config.ariaDescribedBy || descriptionId || undefined
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-      contentProps.onKeyDown(e as unknown as KeyboardEvent)
+      callWithNativeEvent(contentProps.onKeyDown, e)
     }
 
     return (
@@ -71,9 +78,9 @@ export const ModalContent = forwardRef<HTMLDivElement, ModalContentProps>(
         }}
         role={role ?? contentProps.role}
         aria-modal={contentProps['aria-modal']}
-        aria-label={ariaLabel ?? contentProps['aria-label']}
-        aria-labelledby={ariaLabel ? undefined : contentProps['aria-labelledby']}
-        aria-describedby={contentProps['aria-describedby']}
+        aria-label={label}
+        aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
         data-modalkit-content=""
         data-state={contentProps['data-state']}
         tabIndex={contentProps.tabIndex}

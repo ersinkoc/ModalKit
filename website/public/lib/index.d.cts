@@ -1,5 +1,5 @@
-import { M as ModalConfig, a as Modal, b as ModalStack, c as ModalInternal, F as FocusTrapConfig, d as FocusTrap, S as ScrollLock, C as ConfirmOptions, e as ConfirmOptionsAdvanced, A as AlertOptions, P as PromptOptions } from './types-BWpkNYoJ.cjs';
-export { g as AnimationState, f as AnimationType, l as CloseButtonProps, o as ConfirmButton, j as ContainerProps, k as ContentProps, D as DescriptionProps, h as ModalState, O as OverlayProps, i as PortalProps, n as StackEvent, T as TitleProps, m as TriggerProps } from './types-BWpkNYoJ.cjs';
+import { M as ModalConfig, a as Modal, b as ModalStack, c as ModalInternal, F as FocusTrapConfig, d as FocusTrap, S as ScrollLock, C as ConfirmOptions, e as ConfirmOptionsAdvanced, A as AlertOptions, P as PromptOptions } from './types-BHvx7SJl.cjs';
+export { g as AnimationState, f as AnimationType, l as CloseButtonProps, o as ConfirmButton, j as ContainerProps, k as ContentProps, D as DescriptionProps, h as ModalState, O as OverlayProps, i as PortalProps, n as StackEvent, T as TitleProps, m as TriggerProps } from './types-BHvx7SJl.cjs';
 
 /**
  * Main modal factory for ModalKit

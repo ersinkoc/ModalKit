@@ -9,6 +9,7 @@ import {
   createTitleElement,
   createMessageElement,
   createButtonContainer,
+  linkDialogAria,
   styleButton,
   type DialogVariant,
 } from './base'
@@ -20,6 +21,7 @@ const DEFAULT_OPTIONS: Required<Omit<AlertOptions, 'title'>> = {
   message: '',
   confirmText: 'OK',
   variant: 'default',
+  closeOnOverlayClick: false,
 }
 
 /**
@@ -58,11 +60,12 @@ export function alert(messageOrOptions: string | AlertOptions): Promise<void> {
       message,
       confirmText = DEFAULT_OPTIONS.confirmText,
       variant = DEFAULT_OPTIONS.variant,
+      closeOnOverlayClick = DEFAULT_OPTIONS.closeOnOverlayClick,
     } = options
 
     // Create modal
     const modal = createDialogModal({
-      closeOnOverlayClick: false,
+      closeOnOverlayClick,
       closeOnEscape: true,
       onClose: () => {
         resolve()
@@ -96,6 +99,7 @@ export function alert(messageOrOptions: string | AlertOptions): Promise<void> {
 
     buttonContainer.appendChild(confirmButton)
     content.appendChild(buttonContainer)
+    linkDialogAria(content)
 
     // Cleanup function
     function cleanup(): void {

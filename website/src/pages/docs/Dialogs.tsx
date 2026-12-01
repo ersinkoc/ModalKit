@@ -310,8 +310,11 @@ export default function Dialogs() {
             <code>error</code>
           </li>
           <li>
-            Overlay clicks do not close the built-in dialogs; use the buttons
-            or Escape.
+            Overlay clicks do not close the built-in dialogs unless you pass{' '}
+            <code>closeOnOverlayClick: true</code> to <code>confirm</code>,{' '}
+            <code>alert</code> or <code>prompt</code>; the dialog then settles
+            as cancelled (<code>false</code>, <code>undefined</code>,{' '}
+            <code>null</code>).
           </li>
         </ul>
 

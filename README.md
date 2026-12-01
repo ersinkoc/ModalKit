@@ -152,7 +152,9 @@ function MyModal() {
 
   return (
     <Modal open={open} onOpenChange={setOpen}>
-      <ModalTrigger>
+      {/* asChild: the trigger props go onto your <button> (without it,
+          ModalTrigger renders its own <button> around the children) */}
+      <ModalTrigger asChild>
         <button>Open Modal</button>
       </ModalTrigger>
       <ModalPortal>
@@ -285,6 +287,10 @@ modal.getDescriptionProps() // Props for description
 modal.getCloseButtonProps() // Props for close button
 modal.getTriggerProps()     // Props for trigger button
 ```
+
+The core getters' handlers take DOM events. In React, `useModal()` returns the
+same getters with handlers that also accept React events, so they spread
+straight onto elements: `<button {...modal.getTriggerProps()}>Open</button>`.
 
 ### Modal Stack
 

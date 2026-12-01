@@ -5,8 +5,10 @@
 import React, {
   createContext,
   useContext,
+  useCallback,
   useEffect,
   useMemo,
+  useState,
   type ReactNode,
 } from 'react'
 import { useModalInstance } from '../internal'
@@ -18,6 +20,12 @@ import type { Modal as ModalType, ModalConfig, ModalState } from '../../../types
 interface ModalContextValue {
   modal: ModalType
   state: ModalState
+  /** id of the rendered ModalTitle (null when none is rendered) */
+  titleId?: string | null
+  /** id of the rendered ModalDescription (null when none is rendered) */
+  descriptionId?: string | null
+  /** @internal ModalTitle / ModalDescription register their ids here */
+  registerLabel?: (kind: 'title' | 'description', id: string) => () => void
 }
 
 /**
@@ -75,7 +83,20 @@ export function Modal({
     }
   }, [open, modal])
 
-  const value = useMemo(() => ({ modal, state }), [modal, state])
+  // Ids of the ModalTitle / ModalDescription actually rendered, so that
+  // ModalContent references them (and nothing when they are absent)
+  const [titleId, setTitleId] = useState<string | null>(null)
+  const [descriptionId, setDescriptionId] = useState<string | null>(null)
+  const registerLabel = useCallback((kind: 'title' | 'description', id: string) => {
+    const set = kind === 'title' ? setTitleId : setDescriptionId
+    set(id)
+    return () => set((current) => (current === id ? null : current))
+  }, [])
+
+  const value = useMemo(
+    () => ({ modal, state, titleId, descriptionId, registerLabel }),
+    [modal, state, titleId, descriptionId, registerLabel]
+  )
 
   return (
     <ModalComponentContext.Provider value={value}>

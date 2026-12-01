@@ -24,10 +24,7 @@ import { createInitialState, createStateManager, shouldBeMounted } from './state
 import { stackInternal, calculateZIndex, modalStack } from './stack'
 import { createFocusTrap } from '../features/focus-trap'
 import { scrollLock } from '../features/scroll-lock'
-import {
-  createAnimationController,
-  createNoopAnimationController,
-} from '../features/animation'
+import { createAnimationController } from '../features/animation'
 import { createKeyboardHandler } from '../features/keyboard'
 import { getPortalContainer } from '../features/portal'
 import { generateId, createModalIds } from '../utils/id'
@@ -57,20 +54,24 @@ export function createModal(userConfig?: ModalConfig): Modal {
   const initialOpen = config.open ?? config.defaultOpen ?? false
   const stateManager = createStateManager(createInitialState(false))
 
-  // Animation controller
-  const animationController = config.animated
-    ? createAnimationController({
-        duration: config.animationDuration ?? DEFAULT_CONFIG.animationDuration,
-        onStateChange: (animationState) => {
-          stateManager.setState({
-            animationState,
-            mounted: shouldBeMounted(stateManager.getState().open, animationState),
-          })
-        },
-        onAnimationStart: config.onAnimationStart,
-        onAnimationEnd: config.onAnimationEnd,
+  // Animation controller. `animated`, the duration and the callbacks are read
+  // when the modal opens or closes, so setConfig() applies to the next transition.
+  const animationController = createAnimationController({
+    duration: () => config.animationDuration ?? DEFAULT_CONFIG.animationDuration,
+    onStateChange: (animationState) => {
+      stateManager.setState({
+        animationState,
+        mounted: shouldBeMounted(stateManager.getState().open, animationState),
       })
-    : createNoopAnimationController()
+    },
+    onAnimationStart: (type) => config.onAnimationStart?.(type),
+    onAnimationEnd: (type) => config.onAnimationEnd?.(type),
+  })
+
+  // Ids passed to getTitleProps()/getDescriptionProps(), referenced by
+  // getContentProps() unless ariaLabelledBy/ariaDescribedBy are configured
+  let titleId = ids.titleId
+  let descriptionId = ids.descriptionId
 
   // Focus trap (created lazily)
   let focusTrap: FocusTrap | null = null
@@ -200,7 +201,8 @@ export function createModal(userConfig?: ModalConfig): Modal {
     if (config.animated && !silent) {
       animationController.startEnter()
     } else {
-      if (config.animated) animationController.skipTo('entered')
+      // Cancel a pending exit animation without reporting its states
+      animationController.destroy()
       stateManager.setState({ animationState: 'entered' })
     }
 
@@ -239,6 +241,8 @@ export function createModal(userConfig?: ModalConfig): Modal {
     if (config.animated) {
       animationController.startExit()
     } else {
+      // Cancel a pending enter animation without reporting its states
+      animationController.destroy()
       stateManager.setState({ animationState: 'idle', mounted: false })
     }
 
@@ -440,29 +444,31 @@ export function createModal(userConfig?: ModalConfig): Modal {
     } else if (config.ariaLabelledBy) {
       props['aria-labelledby'] = config.ariaLabelledBy
     } else {
-      // Default to title ID
-      props['aria-labelledby'] = ids.titleId
+      // Default to the title id (custom id from getTitleProps(id) included)
+      props['aria-labelledby'] = titleId
     }
 
     if (config.ariaDescribedBy) {
       props['aria-describedby'] = config.ariaDescribedBy
     } else {
-      props['aria-describedby'] = ids.descriptionId
+      props['aria-describedby'] = descriptionId
     }
 
     return props
   }
 
   function getTitleProps(customId?: string): TitleProps {
+    titleId = customId ?? ids.titleId
     return {
-      id: customId ?? ids.titleId,
+      id: titleId,
       'data-modalkit-title': '',
     }
   }
 
   function getDescriptionProps(customId?: string): DescriptionProps {
+    descriptionId = customId ?? ids.descriptionId
     return {
-      id: customId ?? ids.descriptionId,
+      id: descriptionId,
       'data-modalkit-description': '',
     }
   }

@@ -9,6 +9,7 @@ import React, {
   forwardRef,
 } from 'react'
 import { useModalComponentContext } from './Modal'
+import { callWithNativeEvent } from '../events'
 
 /**
  * Position options
@@ -41,7 +42,7 @@ export const ModalContainer = forwardRef<HTMLDivElement, ModalContainerProps>(
     const containerProps = modal.getContainerProps()
 
     const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
-      containerProps.onClick(e as unknown as MouseEvent)
+      callWithNativeEvent(containerProps.onClick, e)
     }
 
     // Adjust alignment based on position

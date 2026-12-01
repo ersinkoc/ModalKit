@@ -344,7 +344,7 @@ export interface ConfirmOptions {
   cancelText?: string
   /** Visual variant */
   variant?: 'default' | 'danger' | 'warning'
-  /** Close on overlay click */
+  /** Close (resolve with false) on overlay click (default: false) */
   closeOnOverlayClick?: boolean
   /** Close on Escape key */
   closeOnEscape?: boolean
@@ -386,6 +386,8 @@ export interface AlertOptions {
   confirmText?: string
   /** Visual variant */
   variant?: 'default' | 'success' | 'warning' | 'error' | 'info'
+  /** Close (resolve) on overlay click (default: false) */
+  closeOnOverlayClick?: boolean
 }
 
 // ============ PROMPT DIALOG ============
@@ -416,6 +418,8 @@ export interface PromptOptions {
   minLength?: number
   /** Maximum input length */
   maxLength?: number
+  /** Close (resolve with null) on overlay click (default: false) */
+  closeOnOverlayClick?: boolean
 }
 
 // ============ FOCUS TRAP ============

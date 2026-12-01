@@ -8,8 +8,8 @@ import type { AnimationState, AnimationType, AnimationController } from '../type
  * Configuration for animation controller
  */
 export interface AnimationControllerConfig {
-  /** Animation duration in ms */
-  duration: number
+  /** Animation duration in ms (a function is read when each animation starts) */
+  duration: number | (() => number)
   /** Called when animation state changes */
   onStateChange?: (state: AnimationState) => void
   /** Called when animation starts */
@@ -25,6 +25,8 @@ export function createAnimationController(
   config: AnimationControllerConfig
 ): AnimationController {
   const { duration, onStateChange, onAnimationStart, onAnimationEnd } = config
+  const getDuration = (): number =>
+    typeof duration === 'function' ? duration() : duration
 
   let state: AnimationState = 'idle'
   let timerId: ReturnType<typeof setTimeout> | null = null
@@ -52,7 +54,7 @@ export function createAnimationController(
       setState('entered')
       onAnimationEnd?.('enter')
       timerId = null
-    }, duration)
+    }, getDuration())
   }
 
   function startExit(): void {
@@ -69,7 +71,7 @@ export function createAnimationController(
         setState('idle')
         timerId = null
       }, 0)
-    }, duration)
+    }, getDuration())
   }
 
   function skipTo(targetState: 'entered' | 'exited'): void {
