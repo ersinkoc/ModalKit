@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Shift+Tab out of an iframe at the start of a focus-trapped modal moved focus to
+  the first tab stop of the modal (back into the iframe) instead of the last one.
+  Key presses inside an iframe never reach the trap, so it only sees focus land
+  outside; focus that went backwards (to an element before the modal) now wraps to
+  the end of the modal.
+- Pressing the backdrop of a modal that stays open (`closeOnOverlayClick: false`, or
+  `onOverlayClick` calling `preventDefault()`) moved focus to the page, after which
+  Escape no longer closed the modal. The press on the backdrop of the top-most
+  focus-trapped modal no longer moves focus; the click is still delivered.
+- A press that started on the backdrop and was released inside the content (for
+  example a text selection dragged into the dialog) closed the modal: the browser
+  fires that click on the backdrop container. Only a press that starts and ends on
+  the backdrop closes it now.
+- The scroll lock added the scrollbar width as body padding even when the page
+  keeps a stable scrollbar gutter (`scrollbar-gutter: stable` on `<html>`), so the
+  content shifted left by the scrollbar width while a modal was open.
+
+### Added
+
+- Real-browser test suite (`npm run test:browser`, Vitest browser mode with Playwright
+  Chromium, run in CI by `.github/workflows/browser.yml`): focus trap with Tab and
+  Shift+Tab through iframes, focus restore for nested modals closed in and out of
+  order, scroll lock layout and restored styles, backdrop clicks versus text-selection
+  drags, and Escape closing only the top-most modal.
+
 ## [1.3.0] - 2026-12-02
 
 ### Fixed

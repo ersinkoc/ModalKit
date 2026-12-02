@@ -80,9 +80,11 @@ export function createModal(userConfig?: ModalConfig): Modal {
   let overlayElement: HTMLElement | null = null
   let containerElement: HTMLElement | null = null
   let lastOverlayClick: MouseEvent | null = null
-  // The last press began inside the content (e.g. selecting text): releasing
-  // it over the backdrop fires a click there, which is not a backdrop click
+  // The last press began or ended inside the content (e.g. selecting text):
+  // the browser then fires the click on the backdrop container (the common
+  // ancestor of the press and release targets), which is not a backdrop click
   let pressStartedInContent = false
+  let pressEndedInContent = false
 
   // Per-instance side effects of being open
   let savedFocus: FocusState | null = null
@@ -112,15 +114,34 @@ export function createModal(userConfig?: ModalConfig): Modal {
 
   function handleDocumentMouseDown(e: MouseEvent): void {
     pressStartedInContent = domContains(contentElement, e.target as Element | null)
+    pressEndedInContent = false
+    // A press on the backdrop of a modal that traps focus must not move focus
+    // to the page (Escape and the trap work while focus is in the content).
+    // Only the default action is prevented: the click still reaches the backdrop
+    if (
+      config.trapFocus &&
+      stateManager.getState().isTopMost &&
+      e.target !== null &&
+      (e.target === overlayElement || e.target === containerElement)
+    ) {
+      e.preventDefault()
+    }
+  }
+
+  function handleDocumentMouseUp(e: MouseEvent): void {
+    pressEndedInContent = domContains(contentElement, e.target as Element | null)
   }
 
   function watchPresses(watch: boolean): void {
     pressStartedInContent = false
+    pressEndedInContent = false
     if (!isBrowser()) return
     if (watch) {
       document.addEventListener('mousedown', handleDocumentMouseDown, true)
+      document.addEventListener('mouseup', handleDocumentMouseUp, true)
     } else {
       document.removeEventListener('mousedown', handleDocumentMouseDown, true)
+      document.removeEventListener('mouseup', handleDocumentMouseUp, true)
     }
   }
 
@@ -381,8 +402,9 @@ export function createModal(userConfig?: ModalConfig): Modal {
     if (e === lastOverlayClick) return
     lastOverlayClick = e
 
-    if (pressStartedInContent) {
+    if (pressStartedInContent || pressEndedInContent) {
       pressStartedInContent = false
+      pressEndedInContent = false
       return
     }
 

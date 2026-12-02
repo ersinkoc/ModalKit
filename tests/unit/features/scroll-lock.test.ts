@@ -142,6 +142,29 @@ describe('scroll-lock', () => {
       expect(document.body.style.paddingRight).toBe('4px')
     })
 
+    it('does not add padding when the root keeps a stable scrollbar gutter', () => {
+      setClientWidth(window.innerWidth - 15)
+      const createElement = document.createElement.bind(document)
+      vi.spyOn(document, 'createElement').mockImplementation((tag: string) => {
+        const el = createElement(tag)
+        Object.defineProperty(el, 'offsetWidth', {
+          get: () => (el.style.overflow === 'scroll' ? 100 : 85),
+        })
+        return el
+      })
+      const computed = window.getComputedStyle
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) =>
+        element === document.documentElement
+          ? ({ scrollbarGutter: 'stable' } as CSSStyleDeclaration)
+          : computed(element, pseudo)
+      )
+      scrollLock.lock()
+      // The gutter stays when the scrollbar goes: padding would shift the content
+      expect(document.body.style.paddingRight).toBe('')
+      expect(document.body.style.overflow).toBe('hidden')
+      scrollLock.unlock()
+    })
+
     it('does not add padding when there is no scrollbar', () => {
       setClientWidth(window.innerWidth)
       scrollLock.lock()

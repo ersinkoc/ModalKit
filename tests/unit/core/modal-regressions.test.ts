@@ -363,6 +363,47 @@ describe('modal regressions', () => {
     expect(modal.isOpen()).toBe(false)
   })
 
+  it('ignores a backdrop click whose press was released inside the content', () => {
+    const onOverlayClick = vi.fn()
+    const modal = createModal({ animated: false, onOverlayClick })
+    modal.open()
+    const { container } = mount(modal, '<p id="text">Text</p>')
+
+    // Pressed on the backdrop, released in the content: the click goes to the container
+    container.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    byId('text').dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+    container.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(onOverlayClick).not.toHaveBeenCalled()
+    expect(modal.isOpen()).toBe(true)
+
+    container.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    container.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+    container.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(modal.isOpen()).toBe(false)
+  })
+
+  it('keeps focus in a focus-trapped modal when its backdrop is pressed', () => {
+    const press = (target: Element) => {
+      const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+      target.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    const modal = createModal({ animated: false, closeOnOverlayClick: false })
+    modal.open()
+    const { container } = mount(modal, '<p id="text">Text</p>')
+    // The press would move focus to the page: only its default action is prevented
+    expect(press(container)).toBe(true)
+    // Presses in the content (text selection, controls) are left alone
+    expect(press(byId('text'))).toBe(false)
+    modal.close()
+
+    const untrapped = createModal({ animated: false, trapFocus: false })
+    untrapped.open()
+    const dom = mount(untrapped, '<p>Text</p>')
+    expect(press(dom.container)).toBe(false)
+    untrapped.close()
+  })
+
   it('returns focus to the page when modals are closed bottom-first', () => {
     const trigger = document.createElement('button')
     document.body.appendChild(trigger)

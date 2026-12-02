@@ -6,6 +6,7 @@ import type { FocusTrap, FocusTrapConfig } from '../types'
 import {
   getFocusableElements,
   getFirstFocusable,
+  getLastFocusable,
   focusElement,
   getActiveElement,
   captureFocus,
@@ -149,15 +150,17 @@ export function createFocusTrap(config: FocusTrapConfig): FocusTrap {
 
     const target = event.target as Node
     if (!isInside(target)) {
-      // Focus has left the trap, bring it back
+      // Focus has left the trap (e.g. tabbing out of an iframe, whose key
+      // events never reach this document): bring it back, to the end of the
+      // trap when focus went backwards to an element before the container
       focusing = true
-      const firstFocusable = getFirstFocusable(container)
-      if (firstFocusable) {
-        focusElement(firstFocusable)
-      } else {
-        // Fallback to container itself
-        focusElement(container)
-      }
+      const position = container.compareDocumentPosition(target)
+      const backwards =
+        !(position & Node.DOCUMENT_POSITION_DISCONNECTED) &&
+        Boolean(position & Node.DOCUMENT_POSITION_PRECEDING)
+      const next = backwards ? getLastFocusable(container) : getFirstFocusable(container)
+      // Fallback to container itself
+      focusElement(next ?? container)
       focusing = false
     }
   }

@@ -73,7 +73,12 @@ function lock(): void {
 
   const { style } = document.body
   const hasScrollbar = window.innerWidth > document.documentElement.clientWidth
-  const scrollbarWidth = hasScrollbar ? getScrollbarWidth() : 0
+  // With `scrollbar-gutter: stable` the gutter stays when the scrollbar goes:
+  // padding would shift the content instead of preventing a shift
+  const stableGutter = /stable/.test(
+    getComputedStyle(document.documentElement).scrollbarGutter ?? ''
+  )
+  const scrollbarWidth = hasScrollbar && !stableGutter ? getScrollbarWidth() : 0
 
   // Save original styles
   originalStyles = {} as Record<LockedProperty, string>

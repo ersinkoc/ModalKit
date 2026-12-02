@@ -129,6 +129,24 @@ describe('focus trap regressions', () => {
     container.remove()
   })
 
+  it('brings focus that left backwards (e.g. Shift+Tab out of an iframe) to the last tab stop', () => {
+    container.innerHTML = '<button id="first">1</button><button id="last">2</button>'
+    const before = document.createElement('button')
+    const after = document.createElement('button')
+    container.before(before)
+    container.after(after)
+    const trap = createFocusTrap({ container })
+    trap.activate()
+    // Key events inside an iframe never reach the trap: only the focus move is seen
+    before.focus()
+    expect(document.activeElement?.id).toBe('last')
+    after.focus()
+    expect(document.activeElement?.id).toBe('first')
+    trap.deactivate()
+    before.remove()
+    after.remove()
+  })
+
   it('wraps from the real last tab stop when non-tabbable elements follow it', () => {
     container.innerHTML =
       '<button id="first">1</button><button id="last">2</button>' +
