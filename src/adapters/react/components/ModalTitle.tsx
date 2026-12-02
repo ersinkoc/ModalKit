@@ -23,12 +23,7 @@ export interface ModalTitleProps {
 /**
  * Modal title component
  */
-export function ModalTitle({
-  id,
-  children,
-  className,
-  style,
-}: ModalTitleProps): ReactElement {
+export function ModalTitle({ id, children, className, style }: ModalTitleProps): ReactElement {
   const { modal, registerLabel } = useModalComponentContext()
   const titleProps = modal.getTitleProps(id)
 

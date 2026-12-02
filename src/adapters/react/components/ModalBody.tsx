@@ -19,11 +19,7 @@ export interface ModalBodyProps {
 /**
  * Modal body component - main content area
  */
-export function ModalBody({
-  children,
-  className,
-  style,
-}: ModalBodyProps): ReactElement {
+export function ModalBody({ children, className, style }: ModalBodyProps): ReactElement {
   return (
     <div
       className={className}

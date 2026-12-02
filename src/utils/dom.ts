@@ -5,9 +5,7 @@
 /**
  * Get an element by selector string or return the element itself
  */
-export function getElement(
-  target: HTMLElement | string | null | undefined
-): HTMLElement | null {
+export function getElement(target: HTMLElement | string | null | undefined): HTMLElement | null {
   if (!target) return null
   if (typeof target === 'string') {
     return document.querySelector(target)
@@ -78,10 +76,7 @@ export function contains(parent: Element | null, child: Element | null): boolean
 /**
  * Set multiple styles on an element
  */
-export function setStyles(
-  element: HTMLElement,
-  styles: Partial<CSSStyleDeclaration>
-): void {
+export function setStyles(element: HTMLElement, styles: Partial<CSSStyleDeclaration>): void {
   Object.assign(element.style, styles)
 }
 

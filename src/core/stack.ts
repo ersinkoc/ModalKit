@@ -108,18 +108,14 @@ function createModalStack(): ModalStack & {
 
   function on<K extends StackEvent>(
     event: K,
-    handler: K extends 'change'
-      ? (modals: Modal[]) => void
-      : (modal: Modal) => void
+    handler: K extends 'change' ? (modals: Modal[]) => void : (modal: Modal) => void
   ): () => void {
     return events.on(event, handler as (...args: StackEvents[K]) => void)
   }
 
   function off<K extends StackEvent>(
     event: K,
-    handler: K extends 'change'
-      ? (modals: Modal[]) => void
-      : (modal: Modal) => void
+    handler: K extends 'change' ? (modals: Modal[]) => void : (modal: Modal) => void
   ): void {
     events.off(event, handler as (...args: StackEvents[K]) => void)
   }

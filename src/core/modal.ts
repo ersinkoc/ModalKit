@@ -140,7 +140,11 @@ export function createModal(userConfig?: ModalConfig): Modal {
    * rendered before its children) and the description is rendered inside it
    */
   function linkDescription(element: HTMLElement): void {
-    if (!descriptionRegistered || config.ariaDescribedBy || element.hasAttribute('aria-describedby')) {
+    if (
+      !descriptionRegistered ||
+      config.ariaDescribedBy ||
+      element.hasAttribute('aria-describedby')
+    ) {
       return
     }
     const description = element.ownerDocument.getElementById(descriptionId)
@@ -183,9 +187,7 @@ export function createModal(userConfig?: ModalConfig): Modal {
       if (!focusTrap) {
         focusTrap = createFocusTrap({
           container: element,
-          initialFocus: config.autoFocus
-            ? () => resolveElement(config.initialFocusRef)
-            : false,
+          initialFocus: config.autoFocus ? () => resolveElement(config.initialFocusRef) : false,
           // The modal restores focus itself (honouring restoreFocus)
           returnFocusOnDeactivate: false,
           escapeDeactivates: false, // We handle escape ourselves
@@ -201,9 +203,7 @@ export function createModal(userConfig?: ModalConfig): Modal {
       }
     } else if (config.autoFocus) {
       focusElement(
-        resolveElement(config.initialFocusRef) ??
-          getFirstFocusable(element) ??
-          element,
+        resolveElement(config.initialFocusRef) ?? getFirstFocusable(element) ?? element,
         { preventScroll: true }
       )
     }

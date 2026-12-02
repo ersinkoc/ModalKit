@@ -19,10 +19,7 @@ export interface ModalPortalProps {
 /**
  * Modal portal component - renders children in a portal
  */
-export function ModalPortal({
-  container,
-  children,
-}: ModalPortalProps): ReactElement | null {
+export function ModalPortal({ container, children }: ModalPortalProps): ReactElement | null {
   const { modal, state } = useModalComponentContext()
 
   // Don't render if not mounted

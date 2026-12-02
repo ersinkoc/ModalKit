@@ -57,7 +57,9 @@ describe('PromptDialog validation errors', () => {
       await new Promise((resolve) => setTimeout(resolve, 10))
     })
 
-    fireEvent.click(Array.from(document.querySelectorAll('button')).find((b) => b.textContent === 'OK')!)
+    fireEvent.click(
+      Array.from(document.querySelectorAll('button')).find((b) => b.textContent === 'OK')!
+    )
     const input = document.querySelector('input')!
     expect(onConfirm).not.toHaveBeenCalled()
     expect(input.getAttribute('aria-invalid')).toBe('true')
@@ -85,7 +87,9 @@ describe('PromptDialog validation errors', () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 10))
     })
-    fireEvent.click(Array.from(document.querySelectorAll('button')).find((b) => b.textContent === 'OK')!)
+    fireEvent.click(
+      Array.from(document.querySelectorAll('button')).find((b) => b.textContent === 'OK')!
+    )
     const input = document.querySelector('input')!
     expect(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent).toBe(
       'Invalid input'

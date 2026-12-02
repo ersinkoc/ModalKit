@@ -10,9 +10,7 @@ const DEFAULT_PORTAL_ID = 'modalkit-portal-root'
 /**
  * Get or create the default portal container
  */
-export function getPortalContainer(
-  target?: HTMLElement | string | null
-): HTMLElement {
+export function getPortalContainer(target?: HTMLElement | string | null): HTMLElement {
   // If a specific target is provided, use it
   if (target) {
     const element = getElement(target)
@@ -41,10 +39,7 @@ export function createPortal(id?: string): HTMLDivElement {
 /**
  * Append a portal element to a target
  */
-export function appendPortal(
-  portal: HTMLElement,
-  target?: HTMLElement | string | null
-): void {
+export function appendPortal(portal: HTMLElement, target?: HTMLElement | string | null): void {
   const container = getPortalContainer(target)
   container.appendChild(portal)
 }

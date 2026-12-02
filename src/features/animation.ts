@@ -21,12 +21,9 @@ export interface AnimationControllerConfig {
 /**
  * Create an animation controller
  */
-export function createAnimationController(
-  config: AnimationControllerConfig
-): AnimationController {
+export function createAnimationController(config: AnimationControllerConfig): AnimationController {
   const { duration, onStateChange, onAnimationStart, onAnimationEnd } = config
-  const getDuration = (): number =>
-    typeof duration === 'function' ? duration() : duration
+  const getDuration = (): number => (typeof duration === 'function' ? duration() : duration)
 
   let state: AnimationState = 'idle'
   let timerId: ReturnType<typeof setTimeout> | null = null

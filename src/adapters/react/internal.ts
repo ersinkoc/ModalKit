@@ -10,8 +10,7 @@ import type { Modal, ModalConfig, ModalInternal, ModalState } from '../../types'
 /**
  * useLayoutEffect in the browser, useEffect during SSR (no warning)
  */
-export const useIsomorphicLayoutEffect =
-  typeof window !== 'undefined' ? useLayoutEffect : useEffect
+export const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 function withoutOpenState(config: ModalConfig): ModalConfig {
   const { open: _open, defaultOpen: _defaultOpen, ...rest } = config

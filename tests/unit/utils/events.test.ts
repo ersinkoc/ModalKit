@@ -1,8 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import {
-  createEventEmitter,
-  createSubscriptionManager,
-} from '../../../src/utils/events'
+import { createEventEmitter, createSubscriptionManager } from '../../../src/utils/events'
 
 describe('events utilities', () => {
   describe('createEventEmitter', () => {

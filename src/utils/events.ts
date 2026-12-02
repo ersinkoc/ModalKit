@@ -7,16 +7,11 @@ import type { EventEmitter } from '../types'
 /**
  * Create a typed event emitter
  */
-export function createEventEmitter<
-  T extends Record<string, unknown[]>
->(): EventEmitter<T> {
+export function createEventEmitter<T extends Record<string, unknown[]>>(): EventEmitter<T> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- handlers of different events share one map
   const listeners = new Map<keyof T, Set<(...args: any[]) => void>>()
 
-  function on<K extends keyof T>(
-    event: K,
-    handler: (...args: T[K]) => void
-  ): () => void {
+  function on<K extends keyof T>(event: K, handler: (...args: T[K]) => void): () => void {
     if (!listeners.has(event)) {
       listeners.set(event, new Set())
     }
@@ -26,10 +21,7 @@ export function createEventEmitter<
     return () => off(event, handler)
   }
 
-  function off<K extends keyof T>(
-    event: K,
-    handler: (...args: T[K]) => void
-  ): void {
+  function off<K extends keyof T>(event: K, handler: (...args: T[K]) => void): void {
     const handlers = listeners.get(event)
     if (handlers) {
       handlers.delete(handler)

@@ -13,8 +13,24 @@ const repoManifest =
 const fromRoot = createRequire(repoManifest)
 const { Window } = await import(pathToFileURL(fromRoot.resolve('happy-dom')).href)
 const win = new Window({ url: 'http://localhost/' })
-for (const key of ['window', 'document', 'navigator', 'HTMLElement', 'Element', 'Node', 'KeyboardEvent', 'MouseEvent', 'FocusEvent', 'Event', 'ShadowRoot']) {
-  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: key === 'window' ? win : win[key] })
+for (const key of [
+  'window',
+  'document',
+  'navigator',
+  'HTMLElement',
+  'Element',
+  'Node',
+  'KeyboardEvent',
+  'MouseEvent',
+  'FocusEvent',
+  'Event',
+  'ShadowRoot',
+]) {
+  Object.defineProperty(globalThis, key, {
+    configurable: true,
+    writable: true,
+    value: key === 'window' ? win : win[key],
+  })
 }
 globalThis.getComputedStyle = win.getComputedStyle.bind(win)
 globalThis.requestAnimationFrame = (cb) => setTimeout(() => cb(0), 0)
@@ -25,7 +41,8 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 10))
 const { createModal, modalStack, scrollLock } = await import('@oxog/modalkit')
 const React = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { Modal, ModalPortal, ModalOverlay, ModalContainer, ModalContent, modals } = await import('@oxog/modalkit/react')
+const { Modal, ModalPortal, ModalOverlay, ModalContainer, ModalContent, modals } =
+  await import('@oxog/modalkit/react')
 const h = React.createElement
 
 // Both entry points share one core: dialogs opened through the React entry
@@ -67,9 +84,23 @@ const root = createRoot(host)
 const changes = []
 await React.act(async () => {
   root.render(
-    h(React.StrictMode, null,
-      h(Modal, { defaultOpen: true, onOpenChange: (open) => changes.push(open) },
-        h(ModalPortal, null, h(ModalOverlay, null, h(ModalContainer, null, h(ModalContent, null, h('button', null, 'ok')))))))
+    h(
+      React.StrictMode,
+      null,
+      h(
+        Modal,
+        { defaultOpen: true, onOpenChange: (open) => changes.push(open) },
+        h(
+          ModalPortal,
+          null,
+          h(
+            ModalOverlay,
+            null,
+            h(ModalContainer, null, h(ModalContent, null, h('button', null, 'ok')))
+          )
+        )
+      )
+    )
   )
 })
 assert.ok(document.querySelector('[role="dialog"]'))

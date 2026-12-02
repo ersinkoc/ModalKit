@@ -3,13 +3,7 @@
  */
 
 import type React from 'react'
-import {
-  useState,
-  useCallback,
-  useEffect,
-  type ReactElement,
-  type CSSProperties,
-} from 'react'
+import { useState, useCallback, useEffect, type ReactElement, type CSSProperties } from 'react'
 import { Modal } from './Modal'
 import { ModalPortal } from './ModalPortal'
 import { ModalOverlay } from './ModalOverlay'

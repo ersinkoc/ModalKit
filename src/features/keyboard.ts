@@ -61,8 +61,7 @@ export function createKeyboardHandler(
       onEscapeKeyDown?.(event)
 
       // Close if enabled and event not prevented
-      const shouldClose =
-        typeof closeOnEscape === 'function' ? closeOnEscape() : closeOnEscape
+      const shouldClose = typeof closeOnEscape === 'function' ? closeOnEscape() : closeOnEscape
 
       if (shouldClose && !event.defaultPrevented) {
         event.preventDefault()

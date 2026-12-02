@@ -57,9 +57,7 @@ function isDisabled(element: HTMLElement): boolean {
 
   let fieldset = element.parentElement?.closest('fieldset[disabled]') ?? null
   while (fieldset) {
-    const legend = Array.from(fieldset.children).find(
-      (child) => child.tagName === 'LEGEND'
-    )
+    const legend = Array.from(fieldset.children).find((child) => child.tagName === 'LEGEND')
     if (!legend || !legend.contains(element)) return true
     fieldset = fieldset.parentElement?.closest('fieldset[disabled]') ?? null
   }
@@ -103,10 +101,7 @@ function getComposedParent(node: Node): Node | null {
  * `container.contains(node)` that also counts nodes inside shadow roots
  * hosted within the container.
  */
-export function containsComposed(
-  container: Node | null,
-  node: Node | null
-): boolean {
+export function containsComposed(container: Node | null, node: Node | null): boolean {
   if (!container || !node) return false
   let current: Node | null = node
   while (current) {
@@ -219,10 +214,7 @@ export function captureFocus(): FocusState | null {
 /**
  * Focus the element of a captured focus state (if it is still connected).
  */
-export function restoreFocusState(
-  state: FocusState | null,
-  preventScroll: boolean = true
-): void {
+export function restoreFocusState(state: FocusState | null, preventScroll: boolean = true): void {
   if (!state) return
 
   const { element, scrollX, scrollY } = state

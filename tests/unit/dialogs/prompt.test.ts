@@ -26,9 +26,7 @@ describe('prompt dialog', () => {
 
       // Click cancel to close
       const buttons = document.querySelectorAll('button')
-      const cancelBtn = Array.from(buttons).find((b) =>
-        b.textContent?.includes('Cancel')
-      )
+      const cancelBtn = Array.from(buttons).find((b) => b.textContent?.includes('Cancel'))
       cancelBtn?.click()
 
       const result = await promise
@@ -45,9 +43,7 @@ describe('prompt dialog', () => {
       input.dispatchEvent(new Event('input'))
 
       const buttons = document.querySelectorAll('button')
-      const okBtn = Array.from(buttons).find((b) =>
-        b.textContent?.includes('OK')
-      )
+      const okBtn = Array.from(buttons).find((b) => b.textContent?.includes('OK'))
       okBtn?.click()
 
       const result = await promise
@@ -67,9 +63,7 @@ describe('prompt dialog', () => {
       const title = document.querySelector('[data-modalkit-title]')
       expect(title?.textContent).toBe('Enter Name')
 
-      const cancelBtn = document.querySelector(
-        'button:first-of-type'
-      ) as HTMLButtonElement
+      const cancelBtn = document.querySelector('button:first-of-type') as HTMLButtonElement
       cancelBtn?.click()
 
       await promise
@@ -87,9 +81,7 @@ describe('prompt dialog', () => {
       expect(input.placeholder).toBe('email@example.com')
 
       const buttons = document.querySelectorAll('button')
-      const cancelBtn = Array.from(buttons).find((b) =>
-        b.textContent?.includes('Cancel')
-      )
+      const cancelBtn = Array.from(buttons).find((b) => b.textContent?.includes('Cancel'))
       cancelBtn?.click()
 
       await promise
@@ -107,9 +99,7 @@ describe('prompt dialog', () => {
       expect(input.value).toBe('John Doe')
 
       const buttons = document.querySelectorAll('button')
-      const okBtn = Array.from(buttons).find((b) =>
-        b.textContent?.includes('OK')
-      )
+      const okBtn = Array.from(buttons).find((b) => b.textContent?.includes('OK'))
       okBtn?.click()
 
       const result = await promise
@@ -146,9 +136,7 @@ describe('prompt dialog', () => {
       await new Promise((r) => setTimeout(r, 0))
 
       const buttons = document.querySelectorAll('button')
-      const okBtn = Array.from(buttons).find((b) =>
-        b.textContent?.includes('OK')
-      )
+      const okBtn = Array.from(buttons).find((b) => b.textContent?.includes('OK'))
       okBtn?.click()
 
       await new Promise((r) => setTimeout(r, 0))
@@ -180,9 +168,7 @@ describe('prompt dialog', () => {
       input.dispatchEvent(new Event('input'))
 
       const buttons = document.querySelectorAll('button')
-      const okBtn = Array.from(buttons).find((b) =>
-        b.textContent?.includes('OK')
-      )
+      const okBtn = Array.from(buttons).find((b) => b.textContent?.includes('OK'))
       okBtn?.click()
 
       await new Promise((r) => setTimeout(r, 0))
@@ -212,9 +198,7 @@ describe('prompt dialog', () => {
       input.dispatchEvent(new Event('input'))
 
       const buttons = document.querySelectorAll('button')
-      const okBtn = Array.from(buttons).find((b) =>
-        b.textContent?.includes('OK')
-      )
+      const okBtn = Array.from(buttons).find((b) => b.textContent?.includes('OK'))
       okBtn?.click()
 
       await new Promise((r) => setTimeout(r, 0))
@@ -249,9 +233,7 @@ describe('prompt dialog', () => {
       input.dispatchEvent(new Event('input'))
 
       const buttons = document.querySelectorAll('button')
-      const okBtn = Array.from(buttons).find((b) =>
-        b.textContent?.includes('OK')
-      )
+      const okBtn = Array.from(buttons).find((b) => b.textContent?.includes('OK'))
       okBtn?.click()
 
       await new Promise((r) => setTimeout(r, 0))
@@ -281,9 +263,7 @@ describe('prompt dialog', () => {
       input.dispatchEvent(new Event('input'))
 
       const buttons = document.querySelectorAll('button')
-      const okBtn = Array.from(buttons).find((b) =>
-        b.textContent?.includes('OK')
-      )
+      const okBtn = Array.from(buttons).find((b) => b.textContent?.includes('OK'))
       okBtn?.click()
 
       await new Promise((r) => setTimeout(r, 0))
@@ -292,9 +272,7 @@ describe('prompt dialog', () => {
       expect(document.body.textContent).toContain('Invalid input')
 
       // Cancel to close
-      const cancelBtn = Array.from(buttons).find((b) =>
-        b.textContent?.includes('Cancel')
-      )
+      const cancelBtn = Array.from(buttons).find((b) => b.textContent?.includes('Cancel'))
       cancelBtn?.click()
 
       const result = await promise
@@ -315,9 +293,7 @@ describe('prompt dialog', () => {
       expect(input.type).toBe('password')
 
       const buttons = document.querySelectorAll('button')
-      const cancelBtn = Array.from(buttons).find((b) =>
-        b.textContent?.includes('Cancel')
-      )
+      const cancelBtn = Array.from(buttons).find((b) => b.textContent?.includes('Cancel'))
       cancelBtn?.click()
 
       await promise
@@ -335,9 +311,7 @@ describe('prompt dialog', () => {
       expect(input.type).toBe('email')
 
       const buttons = document.querySelectorAll('button')
-      const cancelBtn = Array.from(buttons).find((b) =>
-        b.textContent?.includes('Cancel')
-      )
+      const cancelBtn = Array.from(buttons).find((b) => b.textContent?.includes('Cancel'))
       cancelBtn?.click()
 
       await promise

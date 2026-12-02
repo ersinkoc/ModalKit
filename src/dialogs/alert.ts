@@ -51,9 +51,7 @@ export function alert(messageOrOptions: string | AlertOptions): Promise<void> {
   return new Promise((resolve) => {
     // Normalize options
     const options: AlertOptions =
-      typeof messageOrOptions === 'string'
-        ? { message: messageOrOptions }
-        : messageOrOptions
+      typeof messageOrOptions === 'string' ? { message: messageOrOptions } : messageOrOptions
 
     const {
       title,

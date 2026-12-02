@@ -37,9 +37,7 @@ export function confirm(
   return new Promise((resolve) => {
     // Normalize options
     const options: ConfirmOptionsAdvanced =
-      typeof messageOrOptions === 'string'
-        ? { message: messageOrOptions }
-        : messageOrOptions
+      typeof messageOrOptions === 'string' ? { message: messageOrOptions } : messageOrOptions
 
     const {
       title,
@@ -85,7 +83,12 @@ export function confirm(
     // Determine buttons to show
     const buttonsToRender: ConfirmButton[] = buttons ?? [
       { text: cancelText, value: false, variant: 'default' },
-      { text: confirmText, value: true, variant: variant === 'default' ? 'primary' : variant, autoFocus: true },
+      {
+        text: confirmText,
+        value: true,
+        variant: variant === 'default' ? 'primary' : variant,
+        autoFocus: true,
+      },
     ]
 
     // Create buttons

@@ -77,7 +77,9 @@ describe('1.1.1: ModalContent aria-labelledby / aria-describedby', () => {
     await flush()
     const describedBy = dialog().getAttribute('aria-describedby')!
     expect(document.getElementById(describedBy)?.textContent).toBe('Text')
-    expect(document.getElementById(dialog().getAttribute('aria-labelledby')!)?.textContent).toBe('Title')
+    expect(document.getElementById(dialog().getAttribute('aria-labelledby')!)?.textContent).toBe(
+      'Title'
+    )
 
     fireEvent.click(document.querySelector('button')!)
     await flush()
@@ -137,7 +139,9 @@ describe('1.1.1: ModalContent aria-labelledby / aria-describedby', () => {
       api!.openModal({ title: 'Managed', content: 'Body' })
     })
     await flush()
-    expect(document.getElementById(dialog().getAttribute('aria-labelledby')!)?.textContent).toBe('Managed')
+    expect(document.getElementById(dialog().getAttribute('aria-labelledby')!)?.textContent).toBe(
+      'Managed'
+    )
     expect(dialog().hasAttribute('aria-describedby')).toBe(false)
     act(() => api!.closeAll())
     await flush()
@@ -166,7 +170,10 @@ describe('1.1.1: ModalContent aria-labelledby / aria-describedby', () => {
       </ModalProvider>
     )
     act(() => {
-      api!.openModal({ content: ({ close }) => <button onClick={close}>x</button>, onEscapeKeyDown })
+      api!.openModal({
+        content: ({ close }) => <button onClick={close}>x</button>,
+        onEscapeKeyDown,
+      })
     })
     await flush()
     fireEvent.keyDown(dialog(), { key: 'Escape' })
@@ -255,7 +262,12 @@ describe('1.1.1: useModal props getters spread onto React elements', () => {
     const outerKeyDown = vi.fn()
     let defaultPrevented: boolean | null = null
     render(
-      <div onKeyDown={(e) => { outerKeyDown(); defaultPrevented = e.isDefaultPrevented() }}>
+      <div
+        onKeyDown={(e) => {
+          outerKeyDown()
+          defaultPrevented = e.isDefaultPrevented()
+        }}
+      >
         <Modal defaultOpen>
           <ModalPortal>
             <ModalContent>
@@ -273,7 +285,12 @@ describe('1.1.1: useModal props getters spread onto React elements', () => {
 
     // Other keys bubble as usual
     render(
-      <div onKeyDown={(e) => { outerKeyDown(); defaultPrevented = e.isDefaultPrevented() }}>
+      <div
+        onKeyDown={(e) => {
+          outerKeyDown()
+          defaultPrevented = e.isDefaultPrevented()
+        }}
+      >
         <Modal defaultOpen>
           <ModalPortal>
             <ModalContent>
@@ -353,7 +370,7 @@ describe('1.1.1: ModalClose aria-label', () => {
             </ModalClose>
             <ModalClose aria-label="Explicit">Cancel</ModalClose>
             <ModalClose>{0}</ModalClose>
-            <ModalClose>{' '}</ModalClose>
+            <ModalClose> </ModalClose>
             <ModalClose />
           </ModalContent>
         </ModalPortal>
@@ -363,6 +380,15 @@ describe('1.1.1: ModalClose aria-label', () => {
     const labels = Array.from(document.querySelectorAll('[data-modalkit-close]')).map((el) =>
       el.getAttribute('aria-label')
     )
-    expect(labels).toEqual([null, null, 'Dismiss dialog', 'Close', 'Explicit', null, 'Close', 'Close'])
+    expect(labels).toEqual([
+      null,
+      null,
+      'Dismiss dialog',
+      'Close',
+      'Explicit',
+      null,
+      'Close',
+      'Close',
+    ])
   })
 })

@@ -27,9 +27,7 @@ describe('confirm dialog', () => {
 
       // Click cancel to close
       const buttons = document.querySelectorAll('button')
-      const cancelBtn = Array.from(buttons).find((b) =>
-        b.textContent?.includes('Cancel')
-      )
+      const cancelBtn = Array.from(buttons).find((b) => b.textContent?.includes('Cancel'))
       cancelBtn?.click()
 
       const result = await promise
@@ -42,9 +40,7 @@ describe('confirm dialog', () => {
       await new Promise((r) => setTimeout(r, 0))
 
       const buttons = document.querySelectorAll('button')
-      const confirmBtn = Array.from(buttons).find((b) =>
-        b.textContent?.includes('Confirm')
-      )
+      const confirmBtn = Array.from(buttons).find((b) => b.textContent?.includes('Confirm'))
       confirmBtn?.click()
 
       const result = await promise
@@ -64,9 +60,7 @@ describe('confirm dialog', () => {
       const title = document.querySelector('[data-modalkit-title]')
       expect(title?.textContent).toBe('Delete Item')
 
-      const cancelBtn = document.querySelector(
-        'button:not([data-modalkit-close])'
-      )
+      const cancelBtn = document.querySelector('button:not([data-modalkit-close])')
       ;(cancelBtn as HTMLButtonElement)?.click()
 
       await promise
@@ -109,9 +103,7 @@ describe('confirm dialog', () => {
       const buttons = document.querySelectorAll('button')
       expect(buttons.length).toBe(3)
 
-      const discardBtn = Array.from(buttons).find(
-        (b) => b.textContent === 'Discard'
-      )
+      const discardBtn = Array.from(buttons).find((b) => b.textContent === 'Discard')
       discardBtn?.click()
 
       const result = await promise

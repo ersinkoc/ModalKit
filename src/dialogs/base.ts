@@ -9,13 +9,7 @@ import type { ModalConfig } from '../types'
  * Dialog variant types
  */
 export type DialogVariant =
-  | 'default'
-  | 'primary'
-  | 'danger'
-  | 'warning'
-  | 'success'
-  | 'error'
-  | 'info'
+  'default' | 'primary' | 'danger' | 'warning' | 'success' | 'error' | 'info'
 
 /**
  * Create dialog container elements
@@ -114,10 +108,7 @@ export function createDialogModal(
 /**
  * Apply styles for a button
  */
-export function styleButton(
-  button: HTMLButtonElement,
-  variant: DialogVariant = 'default'
-): void {
+export function styleButton(button: HTMLButtonElement, variant: DialogVariant = 'default'): void {
   button.style.padding = '8px 16px'
   button.style.borderRadius = '6px'
   button.style.border = 'none'

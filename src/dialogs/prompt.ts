@@ -17,9 +17,7 @@ import { generateId } from '../utils/id'
 /**
  * Default prompt options
  */
-const DEFAULT_OPTIONS: Required<
-  Omit<PromptOptions, 'title' | 'message' | 'validate'>
-> = {
+const DEFAULT_OPTIONS: Required<Omit<PromptOptions, 'title' | 'message' | 'validate'>> = {
   placeholder: '',
   defaultValue: '',
   confirmText: 'OK',
@@ -36,15 +34,11 @@ const DEFAULT_OPTIONS: Required<
  */
 export function prompt(message: string): Promise<string | null>
 export function prompt(options: PromptOptions): Promise<string | null>
-export function prompt(
-  messageOrOptions: string | PromptOptions
-): Promise<string | null> {
+export function prompt(messageOrOptions: string | PromptOptions): Promise<string | null> {
   return new Promise((resolve) => {
     // Normalize options
     const options: PromptOptions =
-      typeof messageOrOptions === 'string'
-        ? { message: messageOrOptions }
-        : messageOrOptions
+      typeof messageOrOptions === 'string' ? { message: messageOrOptions } : messageOrOptions
 
     const {
       title,
@@ -189,9 +183,7 @@ export function prompt(
 
       if (validationResult !== true) {
         const errorMessage =
-          typeof validationResult === 'string'
-            ? validationResult
-            : 'Invalid input'
+          typeof validationResult === 'string' ? validationResult : 'Invalid input'
         showError(errorMessage)
         input.focus()
         return

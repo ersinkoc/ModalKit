@@ -17,7 +17,10 @@ const clickEl = (el: Element) =>
 async function settleAfterOverlayClick<T>(promise: Promise<T>, target: string) {
   await tick()
   clickEl(last(target))
-  return Promise.race([promise.then((value) => ({ value })), tick(30).then(() => 'pending' as const)])
+  return Promise.race([
+    promise.then((value) => ({ value })),
+    tick(30).then(() => 'pending' as const),
+  ])
 }
 
 function cleanupDialogs() {
@@ -150,7 +153,10 @@ describe('1.1.1: built-in dialogs', () => {
     last<HTMLButtonElement>('[data-modalkit-content] button').click()
     await promise
 
-    const result = await settleAfterOverlayClick(confirm({ message: 'x' }), '[data-modalkit-container]')
+    const result = await settleAfterOverlayClick(
+      confirm({ message: 'x' }),
+      '[data-modalkit-container]'
+    )
     expect(result).toBe('pending')
     last<HTMLButtonElement>('[data-modalkit-content] button').click()
   })
@@ -170,7 +176,9 @@ describe('1.1.1: built-in dialogs', () => {
     await tick()
     content = last('[data-modalkit-content]')
     expect(document.getElementById(content.getAttribute('aria-labelledby')!)?.textContent).toBe('T')
-    expect(document.getElementById(content.getAttribute('aria-describedby')!)?.textContent).toBe('m')
+    expect(document.getElementById(content.getAttribute('aria-describedby')!)?.textContent).toBe(
+      'm'
+    )
     last<HTMLButtonElement>('[data-modalkit-content] button').click()
     await promise
 

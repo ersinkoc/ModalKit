@@ -1,13 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { renderToString } from 'react-dom/server'
-import {
-  Modal,
-  ModalTrigger,
-  ModalPortal,
-  ModalContent,
-  useModal,
-} from '../../src/adapters/react'
+import { Modal, ModalTrigger, ModalPortal, ModalContent, useModal } from '../../src/adapters/react'
 import { createModal } from '../../src'
 import { modalStack } from '../../src/core/stack'
 

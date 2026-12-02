@@ -122,10 +122,7 @@ export function useModal(config?: ModalConfig): UseModalReturn {
     const props = modalRef.current.getContentProps()
     return { ...props, onKeyDown: (e) => callWithNativeEvent(props.onKeyDown, e) }
   }, [])
-  const getTitleProps = useCallback(
-    (id?: string) => modalRef.current.getTitleProps(id),
-    []
-  )
+  const getTitleProps = useCallback((id?: string) => modalRef.current.getTitleProps(id), [])
   const getDescriptionProps = useCallback(
     (id?: string) => modalRef.current.getDescriptionProps(id),
     []

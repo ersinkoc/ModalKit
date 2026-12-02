@@ -69,10 +69,7 @@ export function Modal({
   children,
   ...config
 }: ModalProps): React.ReactElement {
-  const { modal, state } = useModalInstance(
-    { ...config, onOpenChange },
-    open ?? defaultOpen
-  )
+  const { modal, state } = useModalInstance({ ...config, onOpenChange }, open ?? defaultOpen)
 
   // Handle controlled mode
   useEffect(() => {
@@ -99,11 +96,7 @@ export function Modal({
     [modal, state, titleId, descriptionId, registerLabel]
   )
 
-  return (
-    <ModalComponentContext.Provider value={value}>
-      {children}
-    </ModalComponentContext.Provider>
-  )
+  return <ModalComponentContext.Provider value={value}>{children}</ModalComponentContext.Provider>
 }
 
 export { ModalComponentContext }

@@ -19,7 +19,12 @@ assert.equal(modalStack.count(), 0)
 
 // Open modals server-render (closed) instead of throwing on `document`
 const html = renderToString(
-  h(Modal, { defaultOpen: true }, h(ModalTrigger, null, 'Open'), h(ModalPortal, null, h(ModalContent, null, 'hi')))
+  h(
+    Modal,
+    { defaultOpen: true },
+    h(ModalTrigger, null, 'Open'),
+    h(ModalPortal, null, h(ModalContent, null, 'hi'))
+  )
 )
 assert.match(html, /Open/)
 function Hook() {

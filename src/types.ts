@@ -11,11 +11,11 @@ export type AnimationType = 'enter' | 'exit'
  * Current state of the modal animation
  */
 export type AnimationState =
-  | 'idle'      // Modal is closed, no animation
-  | 'entering'  // Modal is opening, animation in progress
-  | 'entered'   // Modal is open, animation complete
-  | 'exiting'   // Modal is closing, animation in progress
-  | 'exited'    // Modal closed, ready for unmount
+  | 'idle' // Modal is closed, no animation
+  | 'entering' // Modal is opening, animation in progress
+  | 'entered' // Modal is open, animation complete
+  | 'exiting' // Modal is closing, animation in progress
+  | 'exited' // Modal closed, ready for unmount
 
 // ============ MODAL CONFIG ============
 

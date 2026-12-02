@@ -19,11 +19,7 @@ export interface ModalHeaderProps {
 /**
  * Modal header component - contains title and close button
  */
-export function ModalHeader({
-  children,
-  className,
-  style,
-}: ModalHeaderProps): ReactElement {
+export function ModalHeader({ children, className, style }: ModalHeaderProps): ReactElement {
   return (
     <div
       className={className}

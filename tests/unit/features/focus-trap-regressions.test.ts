@@ -162,7 +162,8 @@ describe('focus trap regressions', () => {
   })
 
   it('does not hijack Tab from an element inside a shadow root in the trap', () => {
-    container.innerHTML = '<button id="first">1</button><span id="host"></span><button id="last">2</button>'
+    container.innerHTML =
+      '<button id="first">1</button><span id="host"></span><button id="last">2</button>'
     const host = container.querySelector('#host')!
     const root = host.attachShadow({ mode: 'open' })
     root.innerHTML = '<button>inner</button>'

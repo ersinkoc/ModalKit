@@ -3,14 +3,7 @@
  */
 
 import type React from 'react'
-import {
-  createContext,
-  useContext,
-  useState,
-  useCallback,
-  useMemo,
-  type ReactNode,
-} from 'react'
+import { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from 'react'
 import { createModal } from '../../core/modal'
 import { useDeferredUnmount } from './internal'
 import { callWithNativeEvent } from './events'
@@ -44,12 +37,14 @@ export interface ModalContextValue {
   modals: Map<string, ManagedModal>
 
   // Imperative methods
-  openModal: (config: {
-    id?: string
-    content: ReactNode | ((props: { close: () => void }) => ReactNode)
-    title?: string
-    size?: 'sm' | 'md' | 'lg' | 'xl' | 'full'
-  } & Partial<ModalConfig>) => string
+  openModal: (
+    config: {
+      id?: string
+      content: ReactNode | ((props: { close: () => void }) => ReactNode)
+      title?: string
+      size?: 'sm' | 'md' | 'lg' | 'xl' | 'full'
+    } & Partial<ModalConfig>
+  ) => string
 
   closeModal: (id: string) => void
   closeAll: () => void
@@ -102,12 +97,14 @@ export function ModalProvider({ children }: ModalProviderProps): React.ReactElem
   }, [])
 
   const openModal = useCallback(
-    (config: {
-      id?: string
-      content: ReactNode | ((props: { close: () => void }) => ReactNode)
-      title?: string
-      size?: 'sm' | 'md' | 'lg' | 'xl' | 'full'
-    } & Partial<ModalConfig>): string => {
+    (
+      config: {
+        id?: string
+        content: ReactNode | ((props: { close: () => void }) => ReactNode)
+        title?: string
+        size?: 'sm' | 'md' | 'lg' | 'xl' | 'full'
+      } & Partial<ModalConfig>
+    ): string => {
       const id = config.id ?? generateModalId()
       const { content, title, size, ...modalConfig } = config
 
@@ -185,9 +182,7 @@ export function ModalProvider({ children }: ModalProviderProps): React.ReactElem
     const contentProps = modal.getContentProps()
 
     const renderedContent =
-      typeof content === 'function'
-        ? content({ close: () => modal.close() })
-        : content
+      typeof content === 'function' ? content({ close: () => modal.close() }) : content
 
     managedModalElements.push(
       <div

@@ -19,11 +19,7 @@ export interface ModalFooterProps {
 /**
  * Modal footer component - contains action buttons
  */
-export function ModalFooter({
-  children,
-  className,
-  style,
-}: ModalFooterProps): ReactElement {
+export function ModalFooter({ children, className, style }: ModalFooterProps): ReactElement {
   return (
     <div
       className={className}

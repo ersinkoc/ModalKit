@@ -63,7 +63,12 @@ describe('React components', () => {
         <ModalPortal>
           <ModalOverlay ref={overlayRef} className="ov">
             <ModalContainer ref={containerRef} position="top">
-              <ModalContent ref={contentRef} size="full" aria-label="Custom label" role="alertdialog">
+              <ModalContent
+                ref={contentRef}
+                size="full"
+                aria-label="Custom label"
+                role="alertdialog"
+              >
                 <ModalHeader>
                   <ModalTitle id="custom-title">Title</ModalTitle>
                   <ModalClose asChild className="x" aria-label="Dismiss">
@@ -249,7 +254,9 @@ describe('React components', () => {
   it('PromptDialog cancel', async () => {
     const onCancel = vi.fn()
     const onOpenChange = vi.fn()
-    render(<PromptDialog open onOpenChange={onOpenChange} onConfirm={vi.fn()} onCancel={onCancel} />)
+    render(
+      <PromptDialog open onOpenChange={onOpenChange} onConfirm={vi.fn()} onCancel={onCancel} />
+    )
     await flush()
     fireEvent.click(screen.getByText('OK'))
     expect(onOpenChange).toHaveBeenCalledWith(false)
@@ -283,7 +290,10 @@ describe('React components', () => {
 
     await run(api!.confirm('a?'), 'Confirm')
     await run(api!.confirm({ message: 'b?' }), 'Cancel')
-    await run(api!.confirm({ message: 'c?', buttons: [{ text: 'Later', value: 'later' }] }), 'Later')
+    await run(
+      api!.confirm({ message: 'c?', buttons: [{ text: 'Later', value: 'later' }] }),
+      'Later'
+    )
     await run(api!.alert('hi'), 'OK')
     await run(api!.alert({ message: 'hi' }), 'OK')
     await run(api!.prompt('name?'), 'Cancel')
@@ -297,8 +307,20 @@ describe('React components', () => {
     await run(modals.prompt({ message: 'x' }), 'Cancel')
 
     expect(results).toEqual([
-      true, false, 'later', undefined, undefined, null, null,
-      true, true, 'y', undefined, undefined, null, null,
+      true,
+      false,
+      'later',
+      undefined,
+      undefined,
+      null,
+      null,
+      true,
+      true,
+      'y',
+      undefined,
+      undefined,
+      null,
+      null,
     ])
   })
 
@@ -308,7 +330,12 @@ describe('React components', () => {
       return (
         <>
           <button onClick={() => setOpen(true)}>reopen</button>
-          <PromptDialog open={open} onOpenChange={setOpen} defaultValue="hello" onConfirm={vi.fn()} />
+          <PromptDialog
+            open={open}
+            onOpenChange={setOpen}
+            defaultValue="hello"
+            onConfirm={vi.fn()}
+          />
         </>
       )
     }

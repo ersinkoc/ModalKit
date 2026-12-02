@@ -8,14 +8,7 @@ import { getScrollbarWidth, isBrowser } from '../utils/dom'
 /**
  * Inline body styles that the lock changes (and restores on unlock)
  */
-const LOCKED_PROPERTIES = [
-  'overflow',
-  'paddingRight',
-  'position',
-  'top',
-  'left',
-  'width',
-] as const
+const LOCKED_PROPERTIES = ['overflow', 'paddingRight', 'position', 'top', 'left', 'width'] as const
 
 type LockedProperty = (typeof LOCKED_PROPERTIES)[number]
 
@@ -93,8 +86,7 @@ function lock(): void {
 
   // Add padding to prevent layout shift from scrollbar disappearing
   if (scrollbarWidth > 0) {
-    const currentPadding =
-      parseInt(getComputedStyle(document.body).paddingRight, 10) || 0
+    const currentPadding = parseInt(getComputedStyle(document.body).paddingRight, 10) || 0
     style.paddingRight = `${currentPadding + scrollbarWidth}px`
   }
 

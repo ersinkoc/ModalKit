@@ -130,9 +130,7 @@ export function createFocusTrap(config: FocusTrapConfig): FocusTrap {
     if (!isInside(target)) {
       // Check if outside click is allowed
       const shouldAllowClick =
-        typeof allowOutsideClick === 'function'
-          ? allowOutsideClick(event)
-          : allowOutsideClick
+        typeof allowOutsideClick === 'function' ? allowOutsideClick(event) : allowOutsideClick
 
       if (!shouldAllowClick) {
         event.preventDefault()

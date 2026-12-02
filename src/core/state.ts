@@ -21,9 +21,7 @@ export function createInitialState(defaultOpen: boolean = false): ModalState {
 /**
  * Create a state manager
  */
-export function createStateManager(
-  initialState: ModalState
-): StateManager<ModalState> {
+export function createStateManager(initialState: ModalState): StateManager<ModalState> {
   let state = { ...initialState }
   const { subscribe, notify } = createSubscriptionManager<ModalState>()
 
@@ -64,10 +62,7 @@ function hasStateChanged(prev: ModalState, next: ModalState): boolean {
 /**
  * Derive mounted state from open and animation state
  */
-export function shouldBeMounted(
-  open: boolean,
-  animationState: AnimationState
-): boolean {
+export function shouldBeMounted(open: boolean, animationState: AnimationState): boolean {
   // Mounted when open or during exit animation
   return open || animationState === 'exiting' || animationState === 'exited'
 }

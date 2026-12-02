@@ -3,12 +3,7 @@
  */
 
 import type React from 'react'
-import {
-  type ReactNode,
-  type ReactElement,
-  type CSSProperties,
-  forwardRef,
-} from 'react'
+import { type ReactNode, type ReactElement, type CSSProperties, forwardRef } from 'react'
 import { useModalComponentContext } from './Modal'
 import { callWithNativeEvent } from '../events'
 
