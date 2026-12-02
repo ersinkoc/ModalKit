@@ -28,7 +28,7 @@ import { createAnimationController } from '../features/animation'
 import { createKeyboardHandler } from '../features/keyboard'
 import { getPortalContainer } from '../features/portal'
 import { generateId, createModalIds } from '../utils/id'
-import { contains as domContains } from '../utils/dom'
+import { contains as domContains, isBrowser } from '../utils/dom'
 import {
   captureFocus,
   restoreFocusState,
@@ -80,6 +80,9 @@ export function createModal(userConfig?: ModalConfig): Modal {
   let overlayElement: HTMLElement | null = null
   let containerElement: HTMLElement | null = null
   let lastOverlayClick: MouseEvent | null = null
+  // The last press began inside the content (e.g. selecting text): releasing
+  // it over the backdrop fires a click there, which is not a backdrop click
+  let pressStartedInContent = false
 
   // Per-instance side effects of being open
   let savedFocus: FocusState | null = null
@@ -102,6 +105,30 @@ export function createModal(userConfig?: ModalConfig): Modal {
     if (!ref) return null
     if (typeof ref === 'function') return ref()
     return ref
+  }
+
+  function handleDocumentMouseDown(e: MouseEvent): void {
+    pressStartedInContent = domContains(contentElement, e.target as Element | null)
+  }
+
+  function watchPresses(watch: boolean): void {
+    pressStartedInContent = false
+    if (!isBrowser()) return
+    if (watch) {
+      document.addEventListener('mousedown', handleDocumentMouseDown, true)
+    } else {
+      document.removeEventListener('mousedown', handleDocumentMouseDown, true)
+    }
+  }
+
+  /**
+   * A modal on top whose focus return target lives inside this closing modal
+   * returns focus to where this modal would have returned it instead
+   */
+  function inheritFocusReturn(state: FocusState | null, closingContent: HTMLElement | null): void {
+    if (savedFocus?.element && domContains(closingContent, savedFocus.element)) {
+      savedFocus = state
+    }
   }
 
   function cancelPendingFrame(): void {
@@ -197,6 +224,7 @@ export function createModal(userConfig?: ModalConfig): Modal {
 
     // Update state
     stateManager.setState({ open: true, mounted: true })
+    watchPresses(true)
 
     // Start animation
     if (config.animated && !silent) {
@@ -237,6 +265,7 @@ export function createModal(userConfig?: ModalConfig): Modal {
 
     // Update state
     stateManager.setState({ open: false })
+    watchPresses(false)
 
     // Start animation
     if (config.animated) {
@@ -274,6 +303,12 @@ export function createModal(userConfig?: ModalConfig): Modal {
         } else {
           restoreFocusState(saved)
         }
+      } else {
+        // Closed out of order: the modals still open must not return focus
+        // into this one (it is going away), but to where this one would have
+        for (const other of modalStack.getAll() as ModalInternal[]) {
+          other._inheritFocusReturn(saved, contentElement)
+        }
       }
     }
 
@@ -293,6 +328,11 @@ export function createModal(userConfig?: ModalConfig): Modal {
     // nested, so one click bubbles through both: handle each event once
     if (e === lastOverlayClick) return
     lastOverlayClick = e
+
+    if (pressStartedInContent) {
+      pressStartedInContent = false
+      return
+    }
 
     config.onOverlayClick?.(e)
 
@@ -561,6 +601,7 @@ export function createModal(userConfig?: ModalConfig): Modal {
     _handleOverlayClick: handleOverlayClick,
     _handleKeyDown: handleKeyDown,
     _openSilently: () => handleOpen(true),
+    _inheritFocusReturn: inheritFocusReturn,
   }
 
   // Open if defaultOpen is true (stack, scroll lock and focus bookkeeping

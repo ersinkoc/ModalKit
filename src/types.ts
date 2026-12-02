@@ -1,3 +1,5 @@
+import type { FocusState } from './utils/focus'
+
 // ============ ANIMATION TYPES ============
 
 /**
@@ -513,6 +515,11 @@ export interface ModalInternal extends Modal {
   _handleKeyDown(e: KeyboardEvent): void
   /** Open without calling onOpen/onOpenChange (initial state) */
   _openSilently(): void
+  /**
+   * Take over the focus return target of a modal closed out of order, if
+   * this modal's own target lies inside that modal's content
+   */
+  _inheritFocusReturn(state: FocusState | null, closingContent: HTMLElement | null): void
 }
 
 /**

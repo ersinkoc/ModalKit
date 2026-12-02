@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Selecting text in a modal and releasing the mouse over the backdrop no longer
+  closes the modal (`closeOnOverlayClick`). The browser fires that click on the
+  backdrop, but the press started inside the content; such clicks are now
+  ignored and do not call `onOverlayClick`. A press that starts and ends on the
+  backdrop still closes it. Applies to `createModal()` props getters, the React
+  components/`useModal()` and the built-in dialogs.
+- Focus is returned to the page when a modal is closed while a modal opened
+  from it is still open (e.g. a controlled parent set to `open={false}` with a
+  nested confirmation on top). Previously the nested modal later tried to return
+  focus to the button inside the closed parent, and focus was lost to
+  `<body>`; it now goes where the parent would have returned it.
+
 ## [1.2.0] - 2026-12-02
 
 ### Fixed

@@ -346,4 +346,41 @@ describe('modal regressions', () => {
     expect(document.activeElement).toBe(byId('m1'))
     modal.close()
   })
+
+  it('ignores a backdrop click whose press started inside the content', () => {
+    const modal = createModal({ animated: false, closeOnOverlayClick: true })
+    modal.open()
+    const { container } = mount(modal, '<p id="text">Select me</p>')
+
+    // The browser fires the click on the common ancestor of mousedown and mouseup
+    byId('text').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    container.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(modal.isOpen()).toBe(true)
+
+    container.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    container.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(modal.isOpen()).toBe(false)
+  })
+
+  it('returns focus to the page when modals are closed bottom-first', () => {
+    const trigger = document.createElement('button')
+    document.body.appendChild(trigger)
+    trigger.focus()
+
+    const config = { animated: false, trapFocus: false, autoFocus: false }
+    const parent = createModal(config)
+    parent.open()
+    const parentDom = mount(parent, '<button id="inner">Delete</button>')
+    byId('inner').focus()
+    const child = createModal(config)
+    child.open()
+    const childDom = mount(child, '<button id="confirm">Confirm</button>')
+    byId('confirm').focus()
+
+    parent.close()
+    parentDom.overlay.remove()
+    child.close()
+    childDom.overlay.remove()
+    expect(document.activeElement).toBe(trigger)
+  })
 })
