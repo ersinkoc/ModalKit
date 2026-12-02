@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-02
+
 ### Fixed
 
 - Shift+Tab out of an iframe at the start of a focus-trapped modal moved focus to
