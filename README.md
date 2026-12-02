@@ -128,6 +128,7 @@ React 17+ is an optional peer dependency (TypeScript users also need
 `@types/react`). The components and hooks are StrictMode-safe.
 
 ```tsx
+import { useState } from 'react'
 import {
   Modal,
   ModalTrigger,
@@ -233,7 +234,7 @@ const modal = createModal({
   // Callbacks
   onOpen: () => {},
   onClose: () => {},
-  onOpenChange: (open) => {},
+  onOpenChange: (open) => console.log('open:', open),
 
   // Accessibility
   role: 'dialog',
@@ -305,9 +306,9 @@ modalStack.closeAll()    // Close all modals
 modalStack.closeTopMost() // Close top-most only
 
 // Events
-modalStack.on('push', (modal) => {})
-modalStack.on('pop', (modal) => {})
-modalStack.on('change', (modals) => {})
+modalStack.on('push', (modal) => console.log('pushed', modal.getStackOrder()))
+modalStack.on('pop', (modal) => console.log('popped', modal.isOpen()))
+modalStack.on('change', (modals) => console.log(modals.length, 'open'))
 ```
 
 ## Browser Support

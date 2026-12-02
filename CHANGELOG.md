@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- README examples are run by the test suite (`tests/readme/readme-examples.test.tsx`),
+  which fails when a README example changes without the test. The React example now
+  imports `useState`, and the `onOpenChange` and `modalStack.on()` callbacks use their
+  argument (they compiled with unused-parameter errors under `noUnusedParameters`).
+
 ## [1.3.1] - 2026-12-02
 
 ### Fixed
