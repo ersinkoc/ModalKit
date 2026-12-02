@@ -20,6 +20,7 @@ import { ModalTitle } from './ModalTitle'
 import { ModalBody } from './ModalBody'
 import { ModalDescription } from './ModalDescription'
 import { ModalFooter } from './ModalFooter'
+import { generateId } from '../../../utils/id'
 
 /**
  * PromptDialog props
@@ -85,6 +86,7 @@ export function PromptDialog({
 }: PromptDialogProps): ReactElement {
   const [value, setValue] = useState(defaultValue)
   const [error, setError] = useState<string | null>(null)
+  const [errorId] = useState(() => generateId('modalkit-prompt-error'))
   // Reset value when the dialog opens and after it closes (so the next
   // open starts from defaultValue)
   useEffect(() => {
@@ -124,7 +126,13 @@ export function PromptDialog({
 
     // Custom validation
     if (validate) {
-      const result = validate(value)
+      let result: boolean | string
+      try {
+        result = validate(value)
+      } catch (thrown) {
+        // A validator that throws reports its message
+        result = thrown instanceof Error && thrown.message ? thrown.message : false
+      }
       if (result !== true) {
         setError(typeof result === 'string' ? result : 'Invalid input')
         return false
@@ -190,6 +198,8 @@ export function PromptDialog({
                     required={required}
                     minLength={minLength}
                     maxLength={maxLength}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? errorId : undefined}
                     style={{
                       width: '100%',
                       padding: '8px 12px',
@@ -202,6 +212,7 @@ export function PromptDialog({
                   />
                   {error && (
                     <p
+                      id={errorId}
                       style={{
                         color: '#ef4444',
                         fontSize: '12px',

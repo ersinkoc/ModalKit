@@ -8,6 +8,7 @@ import { createModal } from '../../../src/core/modal'
 import { modalStack } from '../../../src/core/stack'
 import { scrollLock, resetScrollLock } from '../../../src/features/scroll-lock'
 import type { Modal } from '../../../src/types'
+import * as dom from '../../../src/utils/dom'
 
 function frame(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 5))
@@ -382,5 +383,44 @@ describe('modal regressions', () => {
     child.close()
     childDom.overlay.remove()
     expect(document.activeElement).toBe(trigger)
+  })
+
+  it('references a description only once one is registered', () => {
+    const modal = createModal({ id: 'described' })
+    expect(modal.getContentProps()['aria-describedby']).toBeUndefined()
+
+    // Content props read (and applied) before the description: linked on mount
+    const contentProps = modal.getContentProps()
+    const content = document.createElement('div')
+    content.innerHTML = `<p id="${modal.getDescriptionProps().id}">Details</p>`
+    document.body.appendChild(content)
+    contentProps.ref(content)
+    expect(content.getAttribute('aria-describedby')).toBe('described-description')
+    expect(modal.getContentProps()['aria-describedby']).toBe('described-description')
+  })
+
+  it('attaches a modal opened without a DOM on first use in the browser', () => {
+    const noDom = vi.spyOn(dom, 'isBrowser').mockReturnValue(false)
+    const initiallyOpen = createModal({ defaultOpen: true, animated: false })
+    const opened = createModal({ animated: false })
+    opened.open()
+    noDom.mockRestore()
+    expect(modalStack.count()).toBe(0)
+
+    // its content mounts
+    const content = document.createElement('div')
+    document.body.appendChild(content)
+    initiallyOpen.getContentProps().ref(content)
+    expect(modalStack.count()).toBe(1)
+    expect(scrollLock.isLocked()).toBe(true)
+
+    // open() is called
+    opened.open()
+    expect(modalStack.getTopMost()).toBe(opened)
+
+    initiallyOpen.close()
+    opened.close()
+    expect(modalStack.count()).toBe(0)
+    expect(scrollLock.isLocked()).toBe(false)
   })
 })

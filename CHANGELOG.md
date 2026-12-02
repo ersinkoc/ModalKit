@@ -20,6 +20,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nested confirmation on top). Previously the nested modal later tried to return
   focus to the button inside the closed parent, and focus was lost to
   `<body>`; it now goes where the parent would have returned it.
+- `getContentProps()` no longer points `aria-describedby` at a description
+  that does not exist. It is set from `ariaDescribedBy`, or to the description
+  id once `getDescriptionProps()` has been called (the description is
+  rendered); otherwise it is omitted. When the content props are applied before
+  `getDescriptionProps()` is called (content rendered before its children), the
+  content element is linked to the description when it mounts.
+- Prompt dialogs (`prompt()` / `usePrompt()` and `<PromptDialog>`): the
+  validation error is linked to the input (`aria-describedby`,
+  `aria-invalid="true"`), so screen readers announce it. A `validate` function
+  that throws no longer escapes from the click handler: its message (or
+  "Invalid input") is shown as the validation error and the dialog stays open.
+- `createModal()` without a DOM (server rendering) no longer adds the modal to
+  the global `modalStack` when it is opened (`defaultOpen: true` or `open()`);
+  it is only marked open. Stack membership, scroll lock and focus handling are
+  attached on first use in the browser (when its content mounts or `open()` is
+  called).
 
 ## [1.2.0] - 2026-12-02
 

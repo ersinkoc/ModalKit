@@ -270,11 +270,18 @@ export interface Modal {
   getOverlayProps(): OverlayProps
   /** Get props for container element */
   getContainerProps(): ContainerProps
-  /** Get props for content element */
+  /**
+   * Get props for content element. `aria-describedby` is set from
+   * `ariaDescribedBy`, or to the description id once getDescriptionProps()
+   * has been called (a description is rendered); otherwise it is omitted.
+   */
   getContentProps(): ContentProps
   /** Get props for title element */
   getTitleProps(id?: string): TitleProps
-  /** Get props for description element */
+  /**
+   * Get props for description element. Calling it registers the description:
+   * the content's `aria-describedby` references it from then on.
+   */
   getDescriptionProps(id?: string): DescriptionProps
   /** Get props for close button */
   getCloseButtonProps(): CloseButtonProps

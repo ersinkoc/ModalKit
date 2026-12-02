@@ -12,6 +12,7 @@ import {
   linkDialogAria,
   styleButton,
 } from './base'
+import { generateId } from '../utils/id'
 
 /**
  * Default prompt options
@@ -124,6 +125,7 @@ export function prompt(
 
     // Create error message element
     const errorEl = document.createElement('p')
+    errorEl.id = generateId('modalkit-prompt-error')
     errorEl.style.color = '#ef4444'
     errorEl.style.fontSize = '12px'
     errorEl.style.marginTop = '4px'
@@ -153,9 +155,13 @@ export function prompt(
         return `Maximum ${maxLength} characters allowed`
       }
 
-      // Custom validation
+      // Custom validation (a validator that throws reports its message)
       if (validate) {
-        return validate(value)
+        try {
+          return validate(value)
+        } catch (error) {
+          return error instanceof Error && error.message ? error.message : 'Invalid input'
+        }
       }
 
       return true
@@ -165,11 +171,15 @@ export function prompt(
       errorEl.textContent = message
       errorEl.style.display = 'block'
       input.style.borderColor = '#ef4444'
+      input.setAttribute('aria-invalid', 'true')
+      input.setAttribute('aria-describedby', errorEl.id)
     }
 
     function clearError(): void {
       errorEl.style.display = 'none'
       input.style.borderColor = '#d1d5db'
+      input.removeAttribute('aria-invalid')
+      input.removeAttribute('aria-describedby')
     }
 
     function handleSubmit(): void {

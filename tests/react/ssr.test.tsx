@@ -9,6 +9,7 @@ import {
   useModal,
 } from '../../src/adapters/react'
 import { createModal } from '../../src'
+import { modalStack } from '../../src/core/stack'
 
 describe('server rendering', () => {
   it('renders an open <Modal> without touching the DOM', () => {
@@ -39,6 +40,19 @@ describe('server rendering', () => {
     modal.open()
     modal.destroy()
     expect(modal.isOpen()).toBe(false)
+  })
+})
+
+describe('server rendering: modal stack', () => {
+  it('createModal does not enter the global modal stack without a DOM', () => {
+    const before = modalStack.count()
+    const initiallyOpen = createModal({ defaultOpen: true })
+    const opened = createModal()
+    opened.open()
+    expect(initiallyOpen.isOpen() && opened.isOpen()).toBe(true)
+    expect(modalStack.count()).toBe(before)
+    initiallyOpen.destroy()
+    opened.destroy()
   })
 })
 

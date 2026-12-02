@@ -10,9 +10,11 @@ assert.equal(typeof document, 'undefined')
 // The core can be imported and driven without a DOM
 const modal = createModal({ defaultOpen: true })
 assert.equal(modal.isOpen(), true)
-assert.equal(modalStack.count(), 1)
+// Without a DOM the modal is not added to the global stack
+assert.equal(modalStack.count(), 0)
 assert.equal(scrollLock.isLocked(), false)
 modal.close()
+assert.equal(modal.isOpen(), false)
 assert.equal(modalStack.count(), 0)
 
 // Open modals server-render (closed) instead of throwing on `document`

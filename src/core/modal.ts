@@ -88,6 +88,9 @@ export function createModal(userConfig?: ModalConfig): Modal {
   let savedFocus: FocusState | null = null
   let scrollLocked = false
   let pendingFrame: number | null = null
+  let openedWithoutDom = false
+  // getDescriptionProps() was called: a description is rendered
+  let descriptionRegistered = false
 
   // Keyboard handler (reads config on every key press so setConfig applies)
   const handleKeyDown = createKeyboardHandler({
@@ -128,6 +131,21 @@ export function createModal(userConfig?: ModalConfig): Modal {
   function inheritFocusReturn(state: FocusState | null, closingContent: HTMLElement | null): void {
     if (savedFocus?.element && domContains(closingContent, savedFocus.element)) {
       savedFocus = state
+    }
+  }
+
+  /**
+   * Point the mounted content at the registered description when the content
+   * props were read before getDescriptionProps() (e.g. the content element is
+   * rendered before its children) and the description is rendered inside it
+   */
+  function linkDescription(element: HTMLElement): void {
+    if (!descriptionRegistered || config.ariaDescribedBy || element.hasAttribute('aria-describedby')) {
+      return
+    }
+    const description = element.ownerDocument.getElementById(descriptionId)
+    if (description && element.contains(description)) {
+      element.setAttribute('aria-describedby', descriptionId)
     }
   }
 
@@ -213,27 +231,12 @@ export function createModal(userConfig?: ModalConfig): Modal {
     }
   }
 
-  function handleOpen(silent: boolean = false): void {
-    const state = stateManager.getState()
-    if (state.open) return
-
-    closeConflictingModals()
-
-    // Save focus before opening
-    savedFocus = config.restoreFocus ? captureFocus() : null
-
-    // Update state
-    stateManager.setState({ open: true, mounted: true })
+  /**
+   * Side effects of being open that need a DOM: stack membership, document
+   * listeners, scroll lock and focus
+   */
+  function attachOpenEffects(): void {
     watchPresses(true)
-
-    // Start animation
-    if (config.animated && !silent) {
-      animationController.startEnter()
-    } else {
-      // Cancel a pending exit animation without reporting its states
-      animationController.destroy()
-      stateManager.setState({ animationState: 'entered' })
-    }
 
     // Add to stack
     stackInternal.push(modal)
@@ -247,6 +250,54 @@ export function createModal(userConfig?: ModalConfig): Modal {
     // Content may already be mounted (e.g. rendered while closed)
     if (contentElement) {
       scheduleFocus()
+    }
+  }
+
+  /**
+   * A modal opened without a DOM (server) attaches its side effects on first
+   * use in the browser: when its content mounts or open() is called
+   */
+  function attachDeferredOpen(): void {
+    if (!openedWithoutDom || !isBrowser()) return
+    openedWithoutDom = false
+    closeConflictingModals()
+    savedFocus = config.restoreFocus ? captureFocus() : null
+    attachOpenEffects()
+  }
+
+  function handleOpen(silent: boolean = false): void {
+    const state = stateManager.getState()
+    if (state.open) {
+      attachDeferredOpen()
+      return
+    }
+
+    const hasDom = isBrowser()
+    if (hasDom) {
+      closeConflictingModals()
+    }
+
+    // Save focus before opening
+    savedFocus = config.restoreFocus ? captureFocus() : null
+
+    // Update state
+    stateManager.setState({ open: true, mounted: true })
+
+    // Start animation
+    if (config.animated && !silent) {
+      animationController.startEnter()
+    } else {
+      // Cancel a pending exit animation without reporting its states
+      animationController.destroy()
+      stateManager.setState({ animationState: 'entered' })
+    }
+
+    // Without a DOM (server) the modal is only marked open: it must not
+    // enter the global stack, which would outlive the request
+    if (hasDom) {
+      attachOpenEffects()
+    } else {
+      openedWithoutDom = true
     }
 
     // Callbacks
@@ -266,6 +317,7 @@ export function createModal(userConfig?: ModalConfig): Modal {
     // Update state
     stateManager.setState({ open: false })
     watchPresses(false)
+    openedWithoutDom = false
 
     // Start animation
     if (config.animated) {
@@ -470,6 +522,10 @@ export function createModal(userConfig?: ModalConfig): Modal {
       ref: (el) => {
         const changed = el !== contentElement
         contentElement = el
+        if (el) {
+          linkDescription(el)
+          attachDeferredOpen()
+        }
 
         // Trap / move focus once content is mounted while open
         if (el && changed && isOpen()) {
@@ -496,7 +552,8 @@ export function createModal(userConfig?: ModalConfig): Modal {
 
     if (config.ariaDescribedBy) {
       props['aria-describedby'] = config.ariaDescribedBy
-    } else {
+    } else if (descriptionRegistered) {
+      // Only reference a description that is rendered (getDescriptionProps)
       props['aria-describedby'] = descriptionId
     }
 
@@ -513,6 +570,11 @@ export function createModal(userConfig?: ModalConfig): Modal {
 
   function getDescriptionProps(customId?: string): DescriptionProps {
     descriptionId = customId ?? ids.descriptionId
+    descriptionRegistered = true
+    // The content props may have been read (and applied) before this call
+    if (contentElement) {
+      linkDescription(contentElement)
+    }
     return {
       id: descriptionId,
       'data-modalkit-description': '',

@@ -381,4 +381,63 @@ describe('prompt dialog', () => {
       expect(result).toBeNull()
     })
   })
+
+  describe('validation errors', () => {
+    const input = () => document.querySelector<HTMLInputElement>('[data-modalkit-content] input')!
+    const button = (text: string) =>
+      Array.from(document.querySelectorAll('button')).find((b) => b.textContent === text)!
+
+    it('links the error to the input', async () => {
+      const promise = prompt({ message: 'Name', required: true })
+      await new Promise((r) => setTimeout(r, 0))
+
+      button('OK').click()
+      expect(input().getAttribute('aria-invalid')).toBe('true')
+      const errorId = input().getAttribute('aria-describedby')!
+      expect(document.getElementById(errorId)?.textContent).toBe('This field is required')
+
+      input().dispatchEvent(new Event('input'))
+      expect(input().hasAttribute('aria-invalid')).toBe(false)
+      expect(input().hasAttribute('aria-describedby')).toBe(false)
+
+      button('Cancel').click()
+      expect(await promise).toBeNull()
+    })
+
+    it('shows the message of a validator that throws', async () => {
+      const promise = prompt({
+        message: 'Name',
+        validate: () => {
+          throw new Error('Name is taken')
+        },
+      })
+      await new Promise((r) => setTimeout(r, 0))
+
+      expect(() => button('OK').click()).not.toThrow()
+      const errorId = input().getAttribute('aria-describedby')!
+      expect(document.getElementById(errorId)?.textContent).toBe('Name is taken')
+      expect(document.getElementById(errorId)?.style.display).toBe('block')
+
+      button('Cancel').click()
+      expect(await promise).toBeNull()
+    })
+
+    it('shows a generic message when the validator throws without one', async () => {
+      const promise = prompt({
+        message: 'Name',
+        validate: () => {
+          throw new Error('')
+        },
+      })
+      await new Promise((r) => setTimeout(r, 0))
+
+      button('OK').click()
+      expect(document.getElementById(input().getAttribute('aria-describedby')!)?.textContent).toBe(
+        'Invalid input'
+      )
+
+      button('Cancel').click()
+      expect(await promise).toBeNull()
+    })
+  })
 })
