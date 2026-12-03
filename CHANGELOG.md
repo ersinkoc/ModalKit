@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-03
+
 ### Fixed
 
 - An Escape that cancels an IME composition (Japanese, Chinese, Korean input) no longer closes
