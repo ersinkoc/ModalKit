@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `prompt()` and `<PromptDialog>`: the Enter key that commits an IME composition
+  (Japanese, Chinese, Korean input) no longer submits the prompt with the
+  half-composed text. Enter submits once the composition has ended.
+
 ## [1.3.2] - 2026-12-02
 
 ### Documentation

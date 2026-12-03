@@ -194,9 +194,9 @@ export function prompt(messageOrOptions: string | PromptOptions): Promise<string
       resolve(input.value)
     }
 
-    // Handle Enter key
+    // Handle Enter key (not the Enter that commits an IME composition)
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' && !e.isComposing) {
         e.preventDefault()
         handleSubmit()
       }

@@ -124,6 +124,23 @@ describe('prompt dialog', () => {
       const result = await promise
       expect(result).toBe('Jane')
     })
+
+    it('does not submit on the Enter that commits an IME composition', async () => {
+      const promise = prompt('Enter name:')
+
+      await new Promise((r) => setTimeout(r, 0))
+
+      const input = document.querySelector('input') as HTMLInputElement
+      input.value = 'にほ'
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true })
+      )
+      expect(document.querySelector('[data-modalkit-content]')).not.toBeNull()
+
+      input.value = '日本'
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      expect(await promise).toBe('日本')
+    })
   })
 
   describe('validation', () => {

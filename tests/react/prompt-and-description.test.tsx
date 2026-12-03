@@ -95,4 +95,18 @@ describe('PromptDialog validation errors', () => {
       'Invalid input'
     )
   })
+  it('does not confirm on the Enter that commits an IME composition', async () => {
+    const onConfirm = vi.fn()
+    render(<PromptDialog open onOpenChange={() => undefined} onConfirm={onConfirm} />)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    })
+    const input = document.querySelector('input')!
+    fireEvent.change(input, { target: { value: 'にほ' } })
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+    expect(onConfirm).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onConfirm).toHaveBeenCalledWith('にほ')
+  })
 })
