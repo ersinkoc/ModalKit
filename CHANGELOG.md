@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An Escape that cancels an IME composition (Japanese, Chinese, Korean input) no longer closes
+  the modal or deactivates the focus trap.
 - `prompt()` and `<PromptDialog>`: the Enter key that commits an IME composition
   (Japanese, Chinese, Korean input) no longer submits the prompt with the
   half-composed text. Enter submits once the composition has ended.

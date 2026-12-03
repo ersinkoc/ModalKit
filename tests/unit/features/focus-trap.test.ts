@@ -196,6 +196,23 @@ describe('focus-trap', () => {
       expect(trap.isActive()).toBe(false)
     })
 
+    it('does not deactivate on an Escape that cancels an IME composition', () => {
+      const trap = createFocusTrap({ container, escapeDeactivates: true })
+      trap.activate()
+
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          isComposing: true,
+          bubbles: true,
+          cancelable: true,
+        })
+      )
+
+      expect(trap.isActive()).toBe(true)
+      trap.deactivate()
+    })
+
     it('should not deactivate on Escape when escapeDeactivates is false', () => {
       const trap = createFocusTrap({ container, escapeDeactivates: false })
       trap.activate()

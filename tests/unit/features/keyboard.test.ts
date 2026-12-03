@@ -223,3 +223,20 @@ describe('keyboard', () => {
     })
   })
 })
+
+describe('keyboard: IME composition', () => {
+  it('an Escape that cancels an IME composition is not an Escape for the modal', () => {
+    const composing = new KeyboardEvent('keydown', { key: 'Escape', isComposing: true })
+    expect(isEscapeKey(composing)).toBe(false)
+    expect(isEscapeKey(new KeyboardEvent('keydown', { key: 'Escape' }))).toBe(true)
+
+    const onClose = vi.fn()
+    const handler = createKeyboardHandler({
+      closeOnEscape: true,
+      onClose,
+      isTopMost: () => true,
+    })
+    handler(composing)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+})

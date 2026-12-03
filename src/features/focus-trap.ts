@@ -115,7 +115,8 @@ export function createFocusTrap(config: FocusTrapConfig): FocusTrap {
   // Handle Escape key
   function handleEscapeKey(event: KeyboardEvent): void {
     if (!isHandling()) return
-    if (event.key !== 'Escape') return
+    // An Escape that cancels an IME composition belongs to the IME
+    if (event.key !== 'Escape' || event.isComposing) return
 
     if (escapeDeactivates) {
       event.preventDefault()

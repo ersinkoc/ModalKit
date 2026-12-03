@@ -6,6 +6,8 @@
  * Check if event is Escape key
  */
 export function isEscapeKey(event: KeyboardEvent): boolean {
+  // An Escape that cancels an IME composition (Japanese, Chinese, Korean input) belongs to the IME
+  if (event.isComposing) return false
   return event.key === 'Escape' || event.key === 'Esc' || event.keyCode === 27
 }
 
