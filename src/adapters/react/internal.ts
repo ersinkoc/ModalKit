@@ -6,6 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createModal } from '../../core/modal'
 import type { Modal, ModalConfig, ModalInternal, ModalState } from '../../types'
+import { reportCallbackError } from '../../utils/events'
 
 /**
  * useLayoutEffect in the browser, useEffect during SSR (no warning)
@@ -31,7 +32,13 @@ export function useDeferredUnmount(cleanup: () => void): void {
     return () => {
       mounted.current = false
       void Promise.resolve().then(() => {
-        if (!mounted.current) cleanupRef.current()
+        // Nobody can catch an error here (a callback such as onClose run by
+        // destroy()): it is reported
+        try {
+          if (!mounted.current) cleanupRef.current()
+        } catch (error) {
+          reportCallbackError('a modal callback', error)
+        }
       })
     }
   }, [])

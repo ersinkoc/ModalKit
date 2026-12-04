@@ -8,6 +8,7 @@ import { createModal } from '../../core/modal'
 import { useDeferredUnmount } from './internal'
 import { callWithNativeEvent } from './events'
 import type { ModalConfig, Modal } from '../../types'
+import { reportCallbackError } from '../../utils/events'
 
 /**
  * Modal instance wrapper for imperative API
@@ -111,9 +112,12 @@ export function ModalProvider({ children }: ModalProviderProps): React.ReactElem
       const modal = createModal({
         ...modalConfig,
         onClose: () => {
-          modalConfig.onClose?.()
-          modals.delete(id)
-          forceUpdate()
+          try {
+            modalConfig.onClose?.()
+          } finally {
+            modals.delete(id)
+            forceUpdate()
+          }
         },
       })
 
@@ -145,15 +149,28 @@ export function ModalProvider({ children }: ModalProviderProps): React.ReactElem
   )
 
   const closeAll = useCallback(() => {
+    // Every modal closes even if an onClose throws; the first error is thrown
+    const errors: unknown[] = []
     modals.forEach((managed) => {
-      managed.modal.close()
+      try {
+        managed.modal.close()
+      } catch (error) {
+        errors.push(error)
+      }
     })
+    if (errors.length > 0) throw errors[0]
   }, [modals])
 
   // Close managed modals (stack, scroll lock, focus trap) when the provider
   // unmounts
   useDeferredUnmount(() => {
-    modals.forEach((managed) => managed.modal.destroy())
+    modals.forEach((managed) => {
+      try {
+        managed.modal.destroy()
+      } catch (error) {
+        reportCallbackError('a modal callback', error)
+      }
+    })
     modals.clear()
   })
 

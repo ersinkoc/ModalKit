@@ -5,6 +5,14 @@
 import type { EventEmitter } from '../types'
 
 /**
+ * Report an error thrown by a user callback that no caller can catch (an
+ * event, a timer, an unmount)
+ */
+export function reportCallbackError(label: string, error: unknown): void {
+  console.error(`[ModalKit] Error in ${label}:`, error)
+}
+
+/**
  * Create a typed event emitter
  */
 export function createEventEmitter<T extends Record<string, unknown[]>>(): EventEmitter<T> {
@@ -38,7 +46,7 @@ export function createEventEmitter<T extends Record<string, unknown[]>>(): Event
         try {
           handler(...args)
         } catch (error) {
-          console.error(`Error in event handler for "${String(event)}":`, error)
+          reportCallbackError(`event handler for "${String(event)}"`, error)
         }
       })
     }
@@ -73,7 +81,7 @@ export function createSubscriptionManager<T>(): {
       try {
         callback(value)
       } catch (error) {
-        console.error('Error in subscriber:', error)
+        reportCallbackError('subscriber', error)
       }
     })
   }

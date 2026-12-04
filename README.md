@@ -275,6 +275,13 @@ modal.destroy()           // Cleanup
   scroll position on iOS) when the last modal closes.
 - **SSR**: both entry points can be imported without a DOM; React modals
   render closed on the server and open after hydration.
+- **Errors thrown by your callbacks** (`onOpen`, `onClose`, `onOpenChange`,
+  animation callbacks, `subscribe()` and `modalStack.on()` listeners) never
+  stop the modal's own work: `open()`, `close()`, `destroy()` and
+  `modalStack.closeAll()` finish (and call `onOpenChange`), then throw the first
+  error to you. When nobody can catch it (Escape, a backdrop or close-button
+  click, an animation timer, a React unmount) the error is logged with
+  `console.error` under a `[ModalKit]` prefix.
 
 ### Props Getters
 

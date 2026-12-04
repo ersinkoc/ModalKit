@@ -29,6 +29,7 @@ import { createKeyboardHandler } from '../features/keyboard'
 import { getPortalContainer } from '../features/portal'
 import { generateId, createModalIds } from '../utils/id'
 import { contains as domContains, isBrowser } from '../utils/dom'
+import { reportCallbackError } from '../utils/events'
 import {
   captureFocus,
   restoreFocusState,
@@ -45,6 +46,54 @@ import {
 export function createModal(userConfig?: ModalConfig): Modal {
   // Merge config with defaults
   const config = mergeConfig(userConfig)
+
+  // Errors of user callbacks during an open/close/destroy call: the call
+  // finishes its own bookkeeping, then throws the first one to its caller.
+  // Outside such a call (a timer, an event) they are reported.
+  let callbackErrors: unknown[] | null = null
+
+  function collectError(label: string, error: unknown): void {
+    if (callbackErrors) callbackErrors.push(error)
+    else reportCallbackError(label, error)
+  }
+
+  function callUser<A extends unknown[]>(
+    label: string,
+    callback: ((...args: A) => void) | undefined,
+    ...args: A
+  ): void {
+    if (!callback) return
+    try {
+      callback(...args)
+    } catch (error) {
+      collectError(label, error)
+    }
+  }
+
+  function transition(run: () => void): void {
+    if (callbackErrors) {
+      run()
+      return
+    }
+    const errors: unknown[] = []
+    callbackErrors = errors
+    try {
+      run()
+    } finally {
+      callbackErrors = null
+    }
+    if (errors.length > 0) throw errors[0]
+  }
+
+  // An open or close started by the user's click or key: nobody can catch
+  // the error of a callback it runs, so it is reported
+  function fromEvent(action: () => void): void {
+    try {
+      action()
+    } catch (error) {
+      reportCallbackError('a modal callback', error)
+    }
+  }
 
   // Generate IDs
   const baseId = config.id ?? generateId('modal')
@@ -64,8 +113,8 @@ export function createModal(userConfig?: ModalConfig): Modal {
         mounted: shouldBeMounted(stateManager.getState().open, animationState),
       })
     },
-    onAnimationStart: (type) => config.onAnimationStart?.(type),
-    onAnimationEnd: (type) => config.onAnimationEnd?.(type),
+    onAnimationStart: (type) => callUser('onAnimationStart', config.onAnimationStart, type),
+    onAnimationEnd: (type) => callUser('onAnimationEnd', config.onAnimationEnd, type),
   })
 
   // Ids passed to getTitleProps()/getDescriptionProps(), referenced by
@@ -97,8 +146,8 @@ export function createModal(userConfig?: ModalConfig): Modal {
   // Keyboard handler (reads config on every key press so setConfig applies)
   const handleKeyDown = createKeyboardHandler({
     closeOnEscape: () => config.closeOnEscape ?? DEFAULT_CONFIG.closeOnEscape,
-    onEscapeKeyDown: (event) => config.onEscapeKeyDown?.(event),
-    onClose: () => close(),
+    onEscapeKeyDown: (event) => callUser('onEscapeKeyDown', config.onEscapeKeyDown, event),
+    onClose: () => fromEvent(close),
     isTopMost: () => stateManager.getState().isTopMost,
   })
 
@@ -247,7 +296,11 @@ export function createModal(userConfig?: ModalConfig): Modal {
 
     for (const other of others) {
       if (config.stackable === false || other.getConfig().closeOnStackedOpen) {
-        other.close()
+        try {
+          other.close()
+        } catch (error) {
+          collectError('onClose', error)
+        }
       }
     }
   }
@@ -323,8 +376,8 @@ export function createModal(userConfig?: ModalConfig): Modal {
 
     // Callbacks
     if (!silent) {
-      config.onOpen?.()
-      config.onOpenChange?.(true)
+      callUser('onOpen', config.onOpen)
+      callUser('onOpenChange', config.onOpenChange, true)
     }
 
     // Focus trap is otherwise activated when content is mounted
@@ -386,8 +439,8 @@ export function createModal(userConfig?: ModalConfig): Modal {
     }
 
     // Callbacks
-    config.onClose?.()
-    config.onOpenChange?.(false)
+    callUser('onClose', config.onClose)
+    callUser('onOpenChange', config.onOpenChange, false)
   }
 
   function handleOverlayClick(e: MouseEvent): void {
@@ -408,10 +461,10 @@ export function createModal(userConfig?: ModalConfig): Modal {
       return
     }
 
-    config.onOverlayClick?.(e)
+    callUser('onOverlayClick', config.onOverlayClick, e)
 
     if (config.closeOnOverlayClick && !e.defaultPrevented) {
-      close()
+      fromEvent(close)
     }
   }
 
@@ -434,11 +487,11 @@ export function createModal(userConfig?: ModalConfig): Modal {
   }
 
   function open(): void {
-    handleOpen()
+    transition(() => handleOpen())
   }
 
   function close(): void {
-    handleClose()
+    transition(handleClose)
   }
 
   function toggle(): void {
@@ -608,7 +661,7 @@ export function createModal(userConfig?: ModalConfig): Modal {
       type: 'button',
       'aria-label': 'Close',
       'data-modalkit-close': '',
-      onClick: () => close(),
+      onClick: () => fromEvent(close),
     }
   }
 
@@ -618,7 +671,7 @@ export function createModal(userConfig?: ModalConfig): Modal {
       'aria-haspopup': 'dialog',
       'aria-expanded': isOpen(),
       'data-modalkit-trigger': '',
-      onClick: () => open(),
+      onClick: () => fromEvent(open),
     }
   }
 
@@ -631,6 +684,10 @@ export function createModal(userConfig?: ModalConfig): Modal {
   }
 
   function destroy(): void {
+    transition(teardown)
+  }
+
+  function teardown(): void {
     if (isOpen()) {
       close()
     }

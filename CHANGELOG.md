@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A throwing `onClose` (or `onOpen`) skipped `onOpenChange`, so a controlled `<Modal open onOpenChange>` parent
+  never learned that the modal closed. Closing with Escape, the backdrop or the close button let the error escape
+  from the event handler, and a throwing `onEscapeKeyDown` or `onOverlayClick` cancelled the close. Now both
+  callbacks always run; `open()` / `close()` throw the first error afterwards, and errors from keys and clicks are
+  logged with `console.error` under a `[ModalKit]` prefix (cancel a close with `event.preventDefault()`, as before).
+- A throwing `onClose` aborted teardown: `destroy()` left a pending exit animation and the mounted state behind,
+  `modalStack.closeAll()` and `ModalProvider`'s `closeAll()` left the modals below open, opening a
+  `stackable: false` modal failed when another modal's `onClose` threw, `ModalProvider` kept the closed modal in
+  `modals`, and unmounting `<Modal>` / `useModal()` / `ModalProvider` turned the error into an unhandled
+  rejection. Teardown now completes, then the first error is thrown (or logged when nobody can catch it).
+- A throwing `onAnimationEnd` left a closed modal at `'exited'` and mounted for good, and a throwing
+  `onAnimationStart` left an opened modal `'entering'` (and `isAnimating()`) for good. The animation now completes;
+  the error is thrown by `open()` / `close()` or, from the animation timer, logged with the `[ModalKit]` prefix.
+- Errors thrown by `modalStack.on()` listeners and `modal.subscribe()` callbacks are logged with the `[ModalKit]`
+  prefix (they were logged without the package name).
+
 ## [1.3.4] - 2026-12-04
 
 ### Fixed

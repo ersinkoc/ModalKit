@@ -96,7 +96,17 @@ function createModalStack(): ModalStack & {
   function closeAll(): void {
     // Close from top to bottom
     const modalsToClose = [...stack].reverse()
-    modalsToClose.forEach((modal) => modal.close())
+    // A throwing onClose does not keep the modals below open: all close,
+    // then the first error is thrown
+    const errors: unknown[] = []
+    modalsToClose.forEach((modal) => {
+      try {
+        modal.close()
+      } catch (error) {
+        errors.push(error)
+      }
+    })
+    if (errors.length > 0) throw errors[0]
   }
 
   function closeTopMost(): void {
