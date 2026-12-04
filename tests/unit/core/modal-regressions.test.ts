@@ -464,4 +464,26 @@ describe('modal regressions', () => {
     expect(modalStack.count()).toBe(0)
     expect(scrollLock.isLocked()).toBe(false)
   })
+
+  it('uses the default for an option given as undefined (createModal and setConfig)', () => {
+    const modal = createModal({
+      trapFocus: undefined,
+      autoFocus: undefined,
+      restoreFocus: undefined,
+      preventScroll: undefined,
+      closeOnOverlayClick: undefined,
+    })
+    expect(modal.getConfig()).toMatchObject({
+      trapFocus: true,
+      autoFocus: true,
+      restoreFocus: true,
+      preventScroll: true,
+      closeOnOverlayClick: true,
+    })
+    modal.setConfig({ preventScroll: false })
+    expect(modal.getConfig().preventScroll).toBe(false)
+    modal.setConfig({ preventScroll: undefined })
+    expect(modal.getConfig().preventScroll).toBe(true)
+    modal.destroy()
+  })
 })

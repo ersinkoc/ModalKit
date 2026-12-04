@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- An option given as `undefined` turned its default off: `createModal()`, `setConfig()` and the
+  React `<Modal>` / `useModal()` copied the `undefined` over the default, and `trapFocus`,
+  `autoFocus`, `restoreFocus`, `preventScroll` and `closeOnOverlayClick` were then read as `false`.
+  A wrapper component that forwards its optional props
+  (`<Modal preventScroll={props.preventScroll}>`) lost the scroll lock, the focus trap, focus
+  return and backdrop dismissal. `undefined` now means the default, as when the option is left out;
+  pass `false` to turn an option off.
+
 ## [1.3.3] - 2026-12-03
 
 ### Fixed

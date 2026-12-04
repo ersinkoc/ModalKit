@@ -44,15 +44,26 @@ export const DEFAULT_CONFIG: Required<
 }
 
 /**
+ * Apply `changes` to `config`. An option that has a default and is given as
+ * `undefined` gets its default back (as when it is left out), so a wrapper that
+ * forwards its own optional props does not turn `true` defaults off.
+ */
+export function assignConfig(config: ModalConfig, changes: Partial<ModalConfig>): ModalConfig {
+  const target = config as Record<string, unknown>
+  const defaults = DEFAULT_CONFIG as Record<string, unknown>
+  for (const [key, value] of Object.entries(changes)) {
+    target[key] = value === undefined && key in defaults ? defaults[key] : value
+  }
+  return config
+}
+
+/**
  * Merge user config with defaults
  */
 export function mergeConfig(config?: ModalConfig): ModalConfig {
   if (!config) return { ...DEFAULT_CONFIG }
 
-  return {
-    ...DEFAULT_CONFIG,
-    ...config,
-  }
+  return assignConfig({ ...DEFAULT_CONFIG }, config)
 }
 
 /**

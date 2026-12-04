@@ -120,3 +120,44 @@ describe('focus return when the parent modal closes first', () => {
     expect(document.activeElement).toBe(byId('trigger'))
   })
 })
+
+describe('options forwarded as undefined', () => {
+  it('keeps the defaults when a wrapper forwards unset props', async () => {
+    function Wrapped(props: {
+      closeOnOverlayClick?: boolean
+      preventScroll?: boolean
+      onOpenChange: (open: boolean) => void
+    }) {
+      return (
+        <Modal
+          defaultOpen
+          animated={false}
+          closeOnOverlayClick={props.closeOnOverlayClick}
+          preventScroll={props.preventScroll}
+          onOpenChange={props.onOpenChange}
+        >
+          <ModalPortal>
+            <ModalOverlay>
+              <ModalContainer>
+                <ModalContent>
+                  <p id="text">Content</p>
+                </ModalContent>
+              </ModalContainer>
+            </ModalOverlay>
+          </ModalPortal>
+        </Modal>
+      )
+    }
+    const onOpenChange = vi.fn()
+    render(<Wrapped onOpenChange={onOpenChange} />)
+    await flush()
+    expect(document.body.style.overflow).toBe('hidden')
+
+    const container = document.querySelector('[data-modalkit-container]')!
+    fireEvent.mouseDown(container)
+    fireEvent.mouseUp(container)
+    fireEvent.click(container)
+    await flush()
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+})

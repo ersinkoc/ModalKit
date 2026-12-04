@@ -19,7 +19,7 @@ import type {
   FocusTrap,
 } from '../types'
 
-import { mergeConfig, DEFAULT_CONFIG } from './config'
+import { mergeConfig, assignConfig, DEFAULT_CONFIG } from './config'
 import { createInitialState, createStateManager, shouldBeMounted } from './state'
 import { stackInternal, calculateZIndex, modalStack } from './stack'
 import { createFocusTrap } from '../features/focus-trap'
@@ -627,7 +627,7 @@ export function createModal(userConfig?: ModalConfig): Modal {
   }
 
   function setConfig(newConfig: Partial<ModalConfig>): void {
-    Object.assign(config, newConfig)
+    assignConfig(config, newConfig)
   }
 
   function destroy(): void {
